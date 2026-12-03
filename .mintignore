@@ -1,0 +1,5 @@
+# Exclude repository meta and CI files from Mintlify publishing.
+README.md
+.github/
+.DS_Store
+*.draft.mdx

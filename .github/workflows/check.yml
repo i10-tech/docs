@@ -1,0 +1,31 @@
+name: Check docs
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  MINT_VERSION: "4.3.125"
+  MINTLIFY_TELEMETRY_DISABLED: "1"
+
+jobs:
+  check:
+    name: Validate Mintlify docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Validate docs and OpenAPI spec
+        run: npx -y "mint@${MINT_VERSION}" validate
+
+      - name: Check broken links, anchors, redirects and snippets
+        run: npx -y "mint@${MINT_VERSION}" broken-links --check-anchors --check-redirects --check-snippets

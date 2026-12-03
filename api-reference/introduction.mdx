@@ -1,0 +1,103 @@
+---
+title: Introduction
+description: Base URL, authentication, error responses, and idempotency for the i10 API.
+---
+
+The i10 API is a JSON REST API generated directly from the schemas the server
+validates against. The raw OpenAPI 3.1 document is also served at
+`https://api.i10.tech/openapi.json`.
+
+## Base URL
+
+```text
+https://api.i10.tech
+```
+
+All requests use HTTPS and exchange `application/json` payloads.
+
+## Authentication
+
+Authenticate every request with an API key passed in the `Authorization` header
+using the HTTP Bearer scheme:
+
+```bash
+curl https://api.i10.tech/domains \
+  -H "Authorization: Bearer i10_live_..."
+```
+
+Keys are prefixed `i10_live_` or `i10_test_` so they are recognisable in your
+logs and greppable in a leak scan.
+
+<Warning>
+  Keep your API keys server-side. Never embed an API key in browser code,
+  mobile apps, or public repositories.
+</Warning>
+
+Domain-restricted keys can send mail and retrieve messages for their allowed
+domains (`POST /emails`, `POST /emails/batch`, and `GET /emails/{id}`).
+Workspace-level endpoints (domains, webhooks, suppressions, and trusted
+templates) require an unrestricted key.
+
+## Errors
+
+Every non-2xx response returns a JSON object with three fields:
+
+```json
+{
+  "statusCode": 422,
+  "name": "validation_error",
+  "message": "The request body failed validation."
+}
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `statusCode` | `integer` | HTTP status code of the response. |
+| `name` | `string` | Stable, machine-readable error identifier. |
+| `message` | `string` | Human-readable explanation of what failed. |
+
+Common error names returned by public endpoints:
+
+| Status | `name` | Meaning |
+| --- | --- | --- |
+| `401` | `invalid_access` | The API key is missing, malformed, or unknown. |
+| `403` | `restricted_api_key` | The key's scope does not permit this domain or resource. |
+| `403` | `domain_not_verified` | The sending domain has not finished verification. |
+| `403` | `plan_limit_exceeded` | The workspace plan does not allow another resource. |
+| `403` | `sending_paused` | Sending is paused for the workspace. |
+| `403` | `sending_held` | Sending is held pending review. |
+| `404` | `not_found` | No matching resource exists for this workspace. |
+| `409` | `idempotency_conflict` | The `Idempotency-Key` was already used with a different request body. |
+| `409` | `domain_already_exists` | That domain is already registered. |
+| `409` | `domain_already_claimed` | Another workspace verified that domain first. |
+| `409` | `template_already_submitted` | The same template is already waiting for review or approved. |
+| `422` | `validation_error` | Request parameters or JSON body failed validation. |
+| `429` | `rate_limit_exceeded` | Sending too fast. Back off and retry; inspect `Retry-After` when present. |
+| `429` | `daily_quota_exceeded` | Daily sending quota is exhausted. Do not retry automatically. |
+| `429` | `monthly_quota_exceeded` | Monthly sending quota is exhausted. Do not retry automatically. |
+| `501` / `503` | `internal_server_error` | The feature or an upstream dependency is temporarily unavailable. |
+
+## Idempotency
+
+`POST /emails` and `POST /emails/batch` accept an optional `Idempotency-Key`
+request header so retries after a network error or timeout never send duplicate
+mail:
+
+```bash
+curl -X POST https://api.i10.tech/emails \
+  -H "Authorization: Bearer i10_live_..." \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: reset-user-123-tok-456" \
+  -d '{
+    "from": "hello@yourdomain.com",
+    "to": "someone@example.com",
+    "subject": "Reset your password",
+    "text": "Use this link to reset your password."
+  }'
+```
+
+- Replaying a request with the same `Idempotency-Key` and identical body within
+  24 hours returns `200` with the original message id(s) without sending again.
+- Reusing an `Idempotency-Key` with a different request body returns `409` with
+  `name: "idempotency_conflict"`.
+- Omitting `Idempotency-Key` treats every request as a distinct send.

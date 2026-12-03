@@ -1,0 +1,81 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "maple",
+  "name": "i10",
+  "description": "Transactional and human email. Keep your code, change one import.",
+  "colors": {
+    "primary": "#7A4F00",
+    "light": "#FBD530",
+    "dark": "#9A6700"
+  },
+  "background": {
+    "color": {
+      "dark": "#09090B"
+    }
+  },
+  "favicon": "/favicon.ico",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Guides",
+        "groups": [
+          {
+            "group": "Get started",
+            "pages": [
+              "index",
+              "quickstart",
+              "dns",
+              "migrating",
+              "gmail-spam-rate"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API reference",
+        "openapi": {
+          "source": "api-reference/openapi.json",
+          "directory": "api-reference",
+          "slug": "operationId"
+        },
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api-reference/introduction"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "api": {
+    "playground": {
+      "display": "interactive",
+      "proxy": false,
+      "credentials": false
+    },
+    "mdx": {
+      "auth": {
+        "method": "bearer"
+      }
+    }
+  },
+  "seo": {
+    "metatags": {
+      "canonical": "https://docs.i10.tech"
+    }
+  },
+  "integrations": {
+    "telemetry": {
+      "enabled": false
+    }
+  },
+  "redirects": [
+    {
+      "source": "/api",
+      "destination": "/api-reference/introduction",
+      "permanent": true
+    }
+  ]
+}
