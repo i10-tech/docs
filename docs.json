@@ -77,5 +77,44 @@
       "destination": "/api-reference/introduction",
       "permanent": true
     }
-  ]
+  ],
+  "icons": {
+    "library": "lucide"
+  },
+  "appearance": {
+    "default": "dark"
+  },
+  "styling": {
+    "codeblocks": {
+      "theme": {
+        "light": "github-light",
+        "dark": "github-dark-default"
+      }
+    }
+  },
+  "navbar": {
+    "links": [
+      {
+        "href": "https://i10.tech",
+        "label": "Website"
+      }
+    ],
+    "primary": {
+      "type": "button",
+      "label": "Get an API key",
+      "href": "https://dash.i10.tech"
+    }
+  },
+  "footer": {
+    "socials": {
+      "website": "https://i10.tech",
+      "github": "https://github.com/i10-tech"
+    }
+  },
+  "search": {
+    "prompt": "Search the i10 docs"
+  },
+  "metadata": {
+    "timestamp": true
+  }
 }
