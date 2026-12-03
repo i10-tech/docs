@@ -4459,7 +4459,7 @@
             }
           },
           "403": {
-            "description": "This key is restricted to other domains than the `from` address.",
+            "description": "The key is restricted to other domains than the `from` address, the caller's IP is not on the key's allowlist, the `from` domain is not verified, or sending is paused or held.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4499,7 +4499,7 @@
             }
           },
           "429": {
-            "description": "Sending too fast, or the daily quota is exhausted.",
+            "description": "The daily or monthly sending quota is exhausted.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4578,7 +4578,7 @@
             }
           },
           "403": {
-            "description": "This key is restricted to other domains than the `from` address.",
+            "description": "The key is restricted to other domains than the `from` address, the caller's IP is not on the key's allowlist, the `from` domain is not verified, or sending is paused or held.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4618,7 +4618,7 @@
             }
           },
           "429": {
-            "description": "Sending too fast, or the daily quota is exhausted.",
+            "description": "The daily or monthly sending quota is exhausted.",
             "content": {
               "application/json": {
                 "schema": {

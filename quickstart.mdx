@@ -62,7 +62,7 @@ try {
   await i10.emails.send(email)
 } catch (error) {
   if (error instanceof I10Error && error.retryable) {
-    // rate_limit_exceeded - back off and try again.
+    // A transient server error - back off and try again.
   }
   // daily_quota_exceeded is NOT retryable. It is a billing state, and
   // retrying it is a hot loop against something that will not change on

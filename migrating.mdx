@@ -25,13 +25,12 @@ recognisable in your logs and greppable in a secret scan.
 send. i10's quick start is one; the other two are an upgrade you make before
 volume matters. See [DNS setup](/dns).
 
-**Quota and rate limit are separate errors.** `rate_limit_exceeded` means too
-fast and is worth retrying. `daily_quota_exceeded` means the account is out of
-sending budget and retrying will never help. `monthly_quota_exceeded` is the
-same for a free workspace's monthly limit: it lifts at the next monthly reset,
-or with a paid plan. Resend's clients often collapse
-both into one 429 handler; `@i10/node` exposes `error.retryable` so you do not
-have to.
+**A 429 names the limit you hit.** `daily_quota_exceeded` means the account is
+out of sending budget for the day, and retrying will not help until it resets.
+`monthly_quota_exceeded` is the same for a free workspace's monthly limit: it
+lifts at the next monthly reset, or with a paid plan. Resend's clients often
+treat every 429 as "slow down and retry"; `@i10/node` exposes `error.retryable`,
+which is false for both, so a retry loop never hammers a quota.
 
 ## What is not built yet
 
