@@ -42,7 +42,7 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Your i10 API key. Keys are prefixed `i10_live_` or `i10_test_` so they are recognisable in your own logs and greppable in a leak scan."
+        "description": "Your i10 API key, prefixed `i10_live_` or `i10_test_`. Test keys can only send simulated emails (never delivered externally or counted toward limits), read test emails and list domains; all other endpoints refuse them with 403 `test_key_not_allowed`."
       }
     },
     "schemas": {
@@ -1471,6 +1471,7 @@
               "rate_limit_exceeded",
               "daily_quota_exceeded",
               "monthly_quota_exceeded",
+              "test_quota_exceeded",
               "invalid_from_address",
               "invalid_to_address",
               "domain_not_verified",
@@ -1481,6 +1482,7 @@
               "mail_signin_off",
               "mailbox_already_exists",
               "restricted_api_key",
+              "test_key_not_allowed",
               "confirmation_required",
               "sending_paused",
               "sending_held",
@@ -1913,6 +1915,13 @@
             "type": "string",
             "format": "uuid"
           },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "live",
+              "test"
+            ]
+          },
           "from": {
             "type": "string"
           },
@@ -1986,6 +1995,7 @@
         "required": [
           "object",
           "id",
+          "mode",
           "from",
           "to",
           "cc",
@@ -4499,7 +4509,7 @@
             }
           },
           "429": {
-            "description": "The daily or monthly sending quota is exhausted.",
+            "description": "The daily, monthly or test-mode sending quota is exhausted.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4618,7 +4628,7 @@
             }
           },
           "429": {
-            "description": "The daily or monthly sending quota is exhausted.",
+            "description": "The daily, monthly or test-mode sending quota is exhausted.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4686,7 +4696,7 @@
             }
           },
           "404": {
-            "description": "No such message for this API key's tenant, or the key is restricted to other domains than the message's `from` address.",
+            "description": "No such message for this API key's tenant and mode, or the key is restricted to other domains than the message's `from` address.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4763,7 +4773,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4827,7 +4837,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4918,7 +4928,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5203,7 +5213,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5499,7 +5509,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5597,7 +5607,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5895,7 +5905,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6183,7 +6193,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6471,7 +6481,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6579,7 +6589,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6705,7 +6715,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6822,7 +6832,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6939,7 +6949,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7047,7 +7057,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7155,7 +7165,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7263,7 +7273,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7371,7 +7381,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7447,7 +7457,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7639,7 +7649,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7717,7 +7727,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7811,7 +7821,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7908,7 +7918,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7976,6 +7986,16 @@
           },
           "401": {
             "description": "The API key is missing, malformed, or unknown.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A test key (`i10_test_`) cannot access this endpoint.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8052,7 +8072,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8151,7 +8171,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8247,7 +8267,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8327,7 +8347,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8437,7 +8457,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8524,7 +8544,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8675,7 +8695,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8848,7 +8868,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9010,7 +9030,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9087,7 +9107,7 @@
             }
           },
           "403": {
-            "description": "The plan does not include another domain, or the key is restricted to a domain.",
+            "description": "The plan does not include another domain, the key is restricted to a domain, or it is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9315,7 +9335,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9401,7 +9421,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9479,7 +9499,7 @@
             }
           },
           "403": {
-            "description": "The key is restricted to a domain.",
+            "description": "The key is restricted to a domain, or is a test key.",
             "content": {
               "application/json": {
                 "schema": {
