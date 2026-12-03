@@ -77,5 +77,11 @@
       "destination": "/api-reference/introduction",
       "permanent": true
     }
-  ]
+  ],
+  "icons": {
+    "library": "lucide"
+  },
+  "appearance": {
+    "default": "dark"
+  }
 }
