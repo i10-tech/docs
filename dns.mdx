@@ -61,7 +61,7 @@ The dashboard also lists a DMARC record:
 _dmarc.yourdomain.com   TXT   "v=DMARC1; p=none;"
 ```
 
-`p=none` only asks receivers to report; it never blocks mail. A domain can have
+`p=none` puts DMARC in monitor-only mode; it never blocks mail. A domain can have
 only one DMARC record, so if you already publish one, keep yours instead.
 
 ## Why one record names Amazon

@@ -41,8 +41,7 @@ suppressions, and trusted templates) requires an unrestricted key.
 
 ## Errors
 
-Error responses are a JSON object with three fields. The one exception is a
-request body that is not valid JSON, which gets a plain-text `400`.
+Error responses are a JSON object with three fields:
 
 ```json
 {
@@ -57,6 +56,11 @@ request body that is not valid JSON, which gets a plain-text `400`.
 | `statusCode` | `integer` | HTTP status code of the response. |
 | `name` | `string` | Stable, machine-readable error identifier. |
 | `message` | `string` | Human-readable explanation of what failed. |
+
+Two cases do not use this shape yet: a request body that is not valid JSON
+gets a plain-text `400`, and on some endpoints an invalid parameter or body
+field gets a `400` with a validation report instead of `422`. Treat any
+`400` as a bad request that will not succeed if retried unchanged.
 
 Common error names returned by public endpoints:
 
@@ -78,7 +82,6 @@ Common error names returned by public endpoints:
 | `409` | `validation_error` | The webhook endpoint or delivery is in a state that does not allow this action. |
 | `413` | `validation_error` | The request body is too large. |
 | `422` | `validation_error` | Request parameters or JSON body failed validation. |
-| `429` | `rate_limit_exceeded` | Sending too fast. Back off and retry; inspect `Retry-After` when present. |
 | `429` | `daily_quota_exceeded` | Daily sending quota is exhausted. Do not retry automatically. |
 | `429` | `monthly_quota_exceeded` | Monthly sending quota is exhausted. Do not retry automatically. |
 | `500` | `internal_error` | An unexpected error on our side. |
