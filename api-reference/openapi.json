@@ -4419,10 +4419,10 @@
           {
             "schema": {
               "type": "string",
-              "description": "Optional key to make retries safe. Replaying a request with the same key and body within 24 hours returns the original message id(s); reusing it with a different body returns 409."
+              "description": "Optional key to make retries safe. Replaying a request with the same key and body returns the original message id(s) without sending again; reusing it with a different body returns 409."
             },
             "required": false,
-            "description": "Optional key to make retries safe. Replaying a request with the same key and body within 24 hours returns the original message id(s); reusing it with a different body returns 409.",
+            "description": "Optional key to make retries safe. Replaying a request with the same key and body returns the original message id(s) without sending again; reusing it with a different body returns 409.",
             "name": "Idempotency-Key",
             "in": "header"
           }
@@ -4538,10 +4538,10 @@
           {
             "schema": {
               "type": "string",
-              "description": "Optional key to make retries safe. Replaying a request with the same key and body within 24 hours returns the original message id(s); reusing it with a different body returns 409."
+              "description": "Optional key to make retries safe. Replaying a request with the same key and body returns the original message id(s) without sending again; reusing it with a different body returns 409."
             },
             "required": false,
-            "description": "Optional key to make retries safe. Replaying a request with the same key and body within 24 hours returns the original message id(s); reusing it with a different body returns 409.",
+            "description": "Optional key to make retries safe. Replaying a request with the same key and body returns the original message id(s) without sending again; reusing it with a different body returns 409.",
             "name": "Idempotency-Key",
             "in": "header"
           }

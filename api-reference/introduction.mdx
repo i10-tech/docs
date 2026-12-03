@@ -34,13 +34,15 @@ logs and greppable in a leak scan.
 </Warning>
 
 Domain-restricted keys can send mail and retrieve messages for their allowed
-domains (`POST /emails`, `POST /emails/batch`, and `GET /emails/{id}`).
-Workspace-level endpoints (domains, webhooks, suppressions, and trusted
-templates) require an unrestricted key.
+domains (`POST /emails`, `POST /emails/batch`, and `GET /emails/{id}`), and can
+read the webhook event catalog (`GET /webhook-event-types`), which holds no
+workspace data. Every other workspace-level endpoint (domains, webhooks,
+suppressions, and trusted templates) requires an unrestricted key.
 
 ## Errors
 
-Every non-2xx response returns a JSON object with three fields:
+Error responses are a JSON object with three fields. The one exception is a
+request body that is not valid JSON, which gets a plain-text `400`.
 
 ```json
 {
@@ -61,6 +63,7 @@ Common error names returned by public endpoints:
 | Status | `name` | Meaning |
 | --- | --- | --- |
 | `401` | `invalid_access` | The API key is missing, malformed, or unknown. |
+| `403` | `ip_not_allowed` | The workspace only accepts API calls from listed IP addresses, and this one is not listed. |
 | `403` | `restricted_api_key` | The key's scope does not permit this domain or resource. |
 | `403` | `domain_not_verified` | The sending domain has not finished verification. |
 | `403` | `plan_limit_exceeded` | The workspace plan does not allow another resource. |
@@ -71,11 +74,16 @@ Common error names returned by public endpoints:
 | `409` | `domain_already_exists` | That domain is already registered. |
 | `409` | `domain_already_claimed` | Another workspace verified that domain first. |
 | `409` | `template_already_submitted` | The same template is already waiting for review or approved. |
+| `409` | `confirmation_required` | Removing a spam-complaint suppression needs `confirm=complaint`. |
+| `409` | `validation_error` | The webhook endpoint or delivery is in a state that does not allow this action. |
+| `413` | `validation_error` | The request body is too large. |
 | `422` | `validation_error` | Request parameters or JSON body failed validation. |
 | `429` | `rate_limit_exceeded` | Sending too fast. Back off and retry; inspect `Retry-After` when present. |
 | `429` | `daily_quota_exceeded` | Daily sending quota is exhausted. Do not retry automatically. |
 | `429` | `monthly_quota_exceeded` | Monthly sending quota is exhausted. Do not retry automatically. |
-| `501` / `503` | `internal_server_error` | The feature or an upstream dependency is temporarily unavailable. |
+| `500` | `internal_error` | An unexpected error on our side. |
+| `503` | `service_unavailable` | API keys could not be checked right now. Retry after `Retry-After` seconds. |
+| `503` | `internal_server_error` | A dependency of this endpoint is temporarily unavailable. Retry later. |
 
 ## Idempotency
 
@@ -96,8 +104,8 @@ curl -X POST https://api.i10.tech/emails \
   }'
 ```
 
-- Replaying a request with the same `Idempotency-Key` and identical body within
-  24 hours returns `200` with the original message id(s) without sending again.
+- Replaying a request with the same `Idempotency-Key` and identical body
+  returns `200` with the original message id(s) without sending again.
 - Reusing an `Idempotency-Key` with a different request body returns `409` with
   `name: "idempotency_conflict"`.
 - Omitting `Idempotency-Key` treats every request as a distinct send.

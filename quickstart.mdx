@@ -5,14 +5,15 @@ description: Send your first email with i10 in about two minutes.
 
 ## 1. Verify a domain
 
-Add your sending domain in the dashboard. i10 gives you one record:
+Add your sending domain in the dashboard and publish the DKIM record it shows
+you:
 
 ```
-i10._domainkey.yourdomain.com   TXT   p=<your public key>
+i10<selector>._domainkey.yourdomain.com   TXT   "v=DKIM1; k=rsa; p=<your public key>"
 ```
 
 That single record is enough to start sending. DKIM carries DMARC on its own,
-so your mail authenticates from the first message. Adding the other two records
+so your mail authenticates from the first message. Adding the other records
 later moves the bounce address onto your domain - see [DNS](/dns) for what that
 changes and why you want it before volume matters.
 
