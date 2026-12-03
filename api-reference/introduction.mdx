@@ -70,9 +70,10 @@ with `"test": true` in their `data`. Check that field if your handler should
 ignore test traffic.
 
 Test sends never count toward your plan's sending limits or your bill, and
-never affect your sending reputation. They have their own limit of 1,000
-emails per workspace per day (UTC), after which the API returns `429` with
-`name: "test_quota_exceeded"`.
+never affect your sending reputation. They have their own daily limit of 1,000
+units per workspace (resetting at midnight UTC). Each email costs one unit,
+plus one more for every started 100 KB of attachments. Past the limit the API
+returns `429` with `name: "test_quota_exceeded"`.
 
 A test key can only:
 
@@ -129,7 +130,7 @@ Common error names returned by public endpoints:
 | `422` | `validation_error` | Request parameters or JSON body failed validation. |
 | `429` | `daily_quota_exceeded` | Daily sending quota is exhausted. Do not retry automatically. |
 | `429` | `monthly_quota_exceeded` | Monthly sending quota is exhausted. Do not retry automatically. |
-| `429` | `test_quota_exceeded` | The workspace sent 1,000 test emails today (UTC). Try again tomorrow or use a live key. |
+| `429` | `test_quota_exceeded` | The workspace used its 1,000 daily test units (UTC). Try again after midnight UTC, or use a live key. |
 | `500` | `internal_error` | An unexpected error on our side. |
 | `503` | `service_unavailable` | API keys could not be checked right now. Retry after `Retry-After` seconds. |
 | `503` | `internal_server_error` | A dependency of this endpoint is temporarily unavailable. Retry later. |
