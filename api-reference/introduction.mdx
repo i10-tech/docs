@@ -26,7 +26,8 @@ curl https://api.i10.tech/domains \
 ```
 
 Keys are prefixed `i10_live_` or `i10_test_` so they are recognisable in your
-logs and greppable in a leak scan.
+logs and greppable in a leak scan. A live key sends real mail. A test key never
+does: see [Test mode](#test-mode).
 
 <Warning>
   Keep your API keys server-side. Never embed an API key in browser code,
@@ -38,6 +39,49 @@ domains (`POST /emails`, `POST /emails/batch`, and `GET /emails/{id}`), and can
 read the webhook event catalog (`GET /webhook-event-types`), which holds no
 workspace data. Every other workspace-level endpoint (domains, webhooks,
 suppressions, and trusted templates) requires an unrestricted key.
+
+## Test mode
+
+Use a test key (`i10_test_`) to try the API, including the interactive
+playground in these docs, without sending anything.
+
+A test send goes through the same checks as a live one: the request is
+validated, the `from` domain must be verified and allowed by the key's scope,
+and suppressed recipients are refused. If a test send is accepted, the same
+live send would be accepted too. The email is then stored and returned like a
+real one, and `GET /emails/{id}` reports it with `"mode": "test"`, but it is
+never handed to a mail server.
+
+Instead, i10 simulates delivery. Every test email gets an `email.sent` and an
+`email.delivered` event. To simulate other outcomes, send to these addresses:
+
+| Recipient | Simulated outcome |
+| --- | --- |
+| `bounced@sandbox.i10.tech` | `email.bounced` (a permanent bounce) |
+| `complained@sandbox.i10.tech` | `email.complained` (a spam complaint) |
+| Any other address | `email.delivered` |
+
+You can add a label after a `+`, for example `bounced+signup@sandbox.i10.tech`.
+Simulated bounces and complaints never add the address to your suppression
+list.
+
+Events about test emails go to your webhook endpoints like any other event,
+with `"test": true` in their `data`. Check that field if your handler should
+ignore test traffic.
+
+Test sends never count toward your plan's sending limits or your bill, and
+never affect your sending reputation. They have their own limit of 1,000
+emails per workspace per day (UTC), after which the API returns `429` with
+`name: "test_quota_exceeded"`.
+
+A test key can only:
+
+- send email (`POST /emails` and `POST /emails/batch`),
+- read test emails (`GET /emails/{id}`; a live email returns `404`),
+- list and read domains (`GET /domains` and `GET /domains/{id}`).
+
+Every other endpoint returns `403` with `name: "test_key_not_allowed"`. Use a
+live key to change domains, webhooks, suppressions or trusted templates.
 
 ## Errors
 
@@ -69,6 +113,7 @@ Common error names returned by public endpoints:
 | `401` | `invalid_access` | The API key is missing, malformed, or unknown. |
 | `403` | `ip_not_allowed` | The workspace only accepts API calls from listed IP addresses, and this one is not listed. |
 | `403` | `restricted_api_key` | The key's scope does not permit this domain or resource. |
+| `403` | `test_key_not_allowed` | Test keys cannot call this endpoint. Use a live key. |
 | `403` | `domain_not_verified` | The sending domain has not finished verification. |
 | `403` | `plan_limit_exceeded` | The workspace plan does not allow another resource. |
 | `403` | `sending_paused` | Sending is paused for the workspace. |
@@ -84,6 +129,7 @@ Common error names returned by public endpoints:
 | `422` | `validation_error` | Request parameters or JSON body failed validation. |
 | `429` | `daily_quota_exceeded` | Daily sending quota is exhausted. Do not retry automatically. |
 | `429` | `monthly_quota_exceeded` | Monthly sending quota is exhausted. Do not retry automatically. |
+| `429` | `test_quota_exceeded` | The workspace sent 1,000 test emails today (UTC). Try again tomorrow or use a live key. |
 | `500` | `internal_error` | An unexpected error on our side. |
 | `503` | `service_unavailable` | API keys could not be checked right now. Retry after `Retry-After` seconds. |
 | `503` | `internal_server_error` | A dependency of this endpoint is temporarily unavailable. Retry later. |

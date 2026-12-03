@@ -38,6 +38,13 @@ await i10.emails.send({
 })
 ```
 
+<Tip>
+  Trying things out? Create a **test** key in the dashboard. It accepts the same
+  requests as a live key and returns the same responses, but never sends mail
+  and never counts toward your limits. Delivery events are simulated, so your
+  webhooks still fire. See [Test mode](/api-reference/introduction#test-mode).
+</Tip>
+
 ## Idempotency
 
 Anything a retry could duplicate should carry an idempotency key. A replay with
