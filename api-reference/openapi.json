@@ -17,10 +17,6 @@
       "description": "Sending and retrieving transactional mail."
     },
     {
-      "name": "Probe",
-      "description": "Temporary release-flow test endpoint."
-    },
-    {
       "name": "Domains",
       "description": "Managing sending domains and DNS verification."
     },
@@ -4179,20 +4175,6 @@
         },
         "required": [
           "name"
-        ]
-      },
-      "DoppelE2eProbe": {
-        "type": "object",
-        "properties": {
-          "ok": {
-            "type": "boolean",
-            "enum": [
-              true
-            ]
-          }
-        },
-        "required": [
-          "ok"
         ]
       },
       "Domain": {
@@ -9073,28 +9055,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/doppel-e2e": {
-      "get": {
-        "operationId": "getDoppelE2eProbe",
-        "summary": "Release-flow probe",
-        "description": "Temporary endpoint used to test feature releases. Always returns `ok: true`.",
-        "tags": [
-          "Probe"
-        ],
-        "responses": {
-          "200": {
-            "description": "The probe answered.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DoppelE2eProbe"
                 }
               }
             }
