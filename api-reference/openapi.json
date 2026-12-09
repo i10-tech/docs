@@ -17,6 +17,10 @@
       "description": "Sending and retrieving transactional mail."
     },
     {
+      "name": "Probe",
+      "description": "Temporary release-flow test endpoint."
+    },
+    {
       "name": "Domains",
       "description": "Managing sending domains and DNS verification."
     },
