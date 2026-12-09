@@ -28,12 +28,6 @@
               "migrating",
               "gmail-spam-rate"
             ]
-          },
-          {
-            "group": "Probe",
-            "pages": [
-              "doppel-e2e"
-            ]
           }
         ]
       },
