@@ -1,3 +1,4 @@
+{ "doppel-e2e-probe": "this docs.json is broken on purpose",
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "maple",
