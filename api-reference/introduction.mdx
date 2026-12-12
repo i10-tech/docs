@@ -102,10 +102,9 @@ Error responses are a JSON object with three fields:
 | `name` | `string` | Stable, machine-readable error identifier. |
 | `message` | `string` | Human-readable explanation of what failed. |
 
-Two cases do not use this shape yet: a request body that is not valid JSON
-gets a plain-text `400`, and on some endpoints an invalid parameter or body
-field gets a `400` with a validation report instead of `422`. Treat any
-`400` as a bad request that will not succeed if retried unchanged.
+One case does not use this shape yet: a request body that is not valid JSON
+gets a plain-text `400`. Treat a `400` as a bad request that will not succeed
+if retried unchanged.
 
 Common error names returned by public endpoints:
 
