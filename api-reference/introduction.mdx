@@ -154,8 +154,8 @@ curl -X POST https://api.i10.tech/emails \
   }'
 ```
 
-- Replaying a request with the same `Idempotency-Key` and identical body
-  returns `200` with the original message id(s) without sending again.
+- Replaying a request with the same `Idempotency-Key` and identical body within
+  24 hours returns `200` with the original message id(s) without sending again.
 - Reusing an `Idempotency-Key` with a different request body returns `409` with
   `name: "idempotency_conflict"`.
 - Omitting `Idempotency-Key` treats every request as a distinct send.
