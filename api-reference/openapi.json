@@ -1442,6 +1442,170 @@
         ],
         "additionalProperties": false
       },
+      "BillingBudgetThresholdReachedEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "billing.budget_threshold_reached"
+            ]
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "sequence": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "threshold_pct": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "accrued_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "budget_cents": {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              "budget_mode": {
+                "type": "string",
+                "enum": [
+                  "hard_stop",
+                  "alert_only"
+                ]
+              },
+              "period_start": {
+                "type": "string"
+              },
+              "hard_stopped": {
+                "type": "boolean"
+              },
+              "created_at": {
+                "type": "string"
+              },
+              "test": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            },
+            "required": [
+              "threshold_pct",
+              "accrued_cents",
+              "budget_cents",
+              "budget_mode",
+              "period_start",
+              "hard_stopped",
+              "created_at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "created_at",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "BillingRunawayDetectedEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "billing.runaway_detected"
+            ]
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "sequence": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "incident_id": {
+                "type": "string"
+              },
+              "detector": {
+                "type": "string",
+                "enum": [
+                  "duplicate_recipient_loop",
+                  "hourly_velocity_cap",
+                  "baseline_spike"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "object",
+                "additionalProperties": {}
+              },
+              "estimated_saved_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "paused": {
+                "type": "boolean"
+              },
+              "resume_url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "created_at": {
+                "type": "string"
+              },
+              "test": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            },
+            "required": [
+              "incident_id",
+              "detector",
+              "reason",
+              "summary",
+              "estimated_saved_cents",
+              "paused",
+              "resume_url",
+              "created_at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "created_at",
+          "data"
+        ],
+        "additionalProperties": false
+      },
       "SendEmailResponse": {
         "type": "object",
         "properties": {
@@ -1472,6 +1636,8 @@
               "daily_quota_exceeded",
               "monthly_quota_exceeded",
               "test_quota_exceeded",
+              "spend_budget_exceeded",
+              "runaway_loop_detected",
               "invalid_from_address",
               "invalid_to_address",
               "domain_not_verified",
@@ -2057,7 +2223,9 @@
                 "member.provisioned",
                 "member.deprovisioned",
                 "sso.connection.failed",
-                "sso.certificate.expiring"
+                "sso.certificate.expiring",
+                "billing.budget_threshold_reached",
+                "billing.runaway_detected"
               ]
             }
           },
@@ -2283,7 +2451,9 @@
                 "member.provisioned",
                 "member.deprovisioned",
                 "sso.connection.failed",
-                "sso.certificate.expiring"
+                "sso.certificate.expiring",
+                "billing.budget_threshold_reached",
+                "billing.runaway_detected"
               ]
             },
             "minItems": 1
@@ -2401,7 +2571,9 @@
                       "member.provisioned",
                       "member.deprovisioned",
                       "sso.connection.failed",
-                      "sso.certificate.expiring"
+                      "sso.certificate.expiring",
+                      "billing.budget_threshold_reached",
+                      "billing.runaway_detected"
                     ]
                   }
                 },
@@ -2626,7 +2798,9 @@
                 "member.provisioned",
                 "member.deprovisioned",
                 "sso.connection.failed",
-                "sso.certificate.expiring"
+                "sso.certificate.expiring",
+                "billing.budget_threshold_reached",
+                "billing.runaway_detected"
               ]
             },
             "minItems": 1
@@ -2863,7 +3037,9 @@
                     "member.provisioned",
                     "member.deprovisioned",
                     "sso.connection.failed",
-                    "sso.certificate.expiring"
+                    "sso.certificate.expiring",
+                    "billing.budget_threshold_reached",
+                    "billing.runaway_detected"
                   ]
                 },
                 "delivered": {
@@ -3003,7 +3179,9 @@
                     "member.provisioned",
                     "member.deprovisioned",
                     "sso.connection.failed",
-                    "sso.certificate.expiring"
+                    "sso.certificate.expiring",
+                    "billing.budget_threshold_reached",
+                    "billing.runaway_detected"
                   ]
                 },
                 "created_at": {
@@ -3060,7 +3238,9 @@
               "member.provisioned",
               "member.deprovisioned",
               "sso.connection.failed",
-              "sso.certificate.expiring"
+              "sso.certificate.expiring",
+              "billing.budget_threshold_reached",
+              "billing.runaway_detected"
             ]
           }
         },
@@ -3209,7 +3389,9 @@
               "member.provisioned",
               "member.deprovisioned",
               "sso.connection.failed",
-              "sso.certificate.expiring"
+              "sso.certificate.expiring",
+              "billing.budget_threshold_reached",
+              "billing.runaway_detected"
             ]
           }
         },
@@ -3273,7 +3455,9 @@
                     "member.provisioned",
                     "member.deprovisioned",
                     "sso.connection.failed",
-                    "sso.certificate.expiring"
+                    "sso.certificate.expiring",
+                    "billing.budget_threshold_reached",
+                    "billing.runaway_detected"
                   ]
                 },
                 "status": {
@@ -3388,7 +3572,9 @@
               "member.provisioned",
               "member.deprovisioned",
               "sso.connection.failed",
-              "sso.certificate.expiring"
+              "sso.certificate.expiring",
+              "billing.budget_threshold_reached",
+              "billing.runaway_detected"
             ]
           },
           "status": {
@@ -3647,7 +3833,9 @@
                     "member.provisioned",
                     "member.deprovisioned",
                     "sso.connection.failed",
-                    "sso.certificate.expiring"
+                    "sso.certificate.expiring",
+                    "billing.budget_threshold_reached",
+                    "billing.runaway_detected"
                   ]
                 },
                 "version": {
@@ -3882,7 +4070,9 @@
                     "member.provisioned",
                     "member.deprovisioned",
                     "sso.connection.failed",
-                    "sso.certificate.expiring"
+                    "sso.certificate.expiring",
+                    "billing.budget_threshold_reached",
+                    "billing.runaway_detected"
                   ]
                 },
                 "delivered": {
@@ -4509,7 +4699,7 @@
             }
           },
           "429": {
-            "description": "The daily, monthly or test-mode sending quota is exhausted.",
+            "description": "The daily, monthly, or test-mode sending quota is exhausted, the monthly spend budget (hard stop) was reached, or automatic runaway-code protection paused outbound sending.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4628,7 +4818,7 @@
             }
           },
           "429": {
-            "description": "The daily, monthly or test-mode sending quota is exhausted.",
+            "description": "The daily, monthly, or test-mode sending quota is exhausted, the monthly spend budget (hard stop) was reached, or automatic runaway-code protection paused outbound sending.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5034,7 +5224,9 @@
                           "member.provisioned",
                           "member.deprovisioned",
                           "sso.connection.failed",
-                          "sso.certificate.expiring"
+                          "sso.certificate.expiring",
+                          "billing.budget_threshold_reached",
+                          "billing.runaway_detected"
                         ]
                       }
                     },
@@ -5330,7 +5522,9 @@
                           "member.provisioned",
                           "member.deprovisioned",
                           "sso.connection.failed",
-                          "sso.certificate.expiring"
+                          "sso.certificate.expiring",
+                          "billing.budget_threshold_reached",
+                          "billing.runaway_detected"
                         ]
                       }
                     },
@@ -5726,7 +5920,9 @@
                           "member.provisioned",
                           "member.deprovisioned",
                           "sso.connection.failed",
-                          "sso.certificate.expiring"
+                          "sso.certificate.expiring",
+                          "billing.budget_threshold_reached",
+                          "billing.runaway_detected"
                         ]
                       }
                     },
@@ -6014,7 +6210,9 @@
                           "member.provisioned",
                           "member.deprovisioned",
                           "sso.connection.failed",
-                          "sso.certificate.expiring"
+                          "sso.certificate.expiring",
+                          "billing.budget_threshold_reached",
+                          "billing.runaway_detected"
                         ]
                       }
                     },
@@ -6302,7 +6500,9 @@
                           "member.provisioned",
                           "member.deprovisioned",
                           "sso.connection.failed",
-                          "sso.certificate.expiring"
+                          "sso.certificate.expiring",
+                          "billing.budget_threshold_reached",
+                          "billing.runaway_detected"
                         ]
                       }
                     },
@@ -6685,7 +6885,9 @@
                       "member.provisioned",
                       "member.deprovisioned",
                       "sso.connection.failed",
-                      "sso.certificate.expiring"
+                      "sso.certificate.expiring",
+                      "billing.budget_threshold_reached",
+                      "billing.runaway_detected"
                     ]
                   }
                 }
@@ -9916,6 +10118,54 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SsoCertificateExpiringEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Any 2xx acknowledges it; anything else is retried."
+          }
+        }
+      }
+    },
+    "billing.budget_threshold_reached": {
+      "post": {
+        "operationId": "billingBudgetThresholdReachedEvent",
+        "summary": "billing.budget_threshold_reached",
+        "description": "Accrued variable spend crossed one of the workspace's monthly budget alert thresholds (e.g. 50%, 80%, 90%, or 100%). Version 1. Signed per Standard Webhooks; dedupe on `id`, which is also the `webhook-id` header.",
+        "tags": [
+          "Webhook events"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingBudgetThresholdReachedEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Any 2xx acknowledges it; anything else is retried."
+          }
+        }
+      }
+    },
+    "billing.runaway_detected": {
+      "post": {
+        "operationId": "billingRunawayDetectedEvent",
+        "summary": "billing.runaway_detected",
+        "description": "Automatic runaway-code protection detected abnormal sending and paused outbound API sends pending 1-click resume. Version 1. Signed per Standard Webhooks; dedupe on `id`, which is also the `webhook-id` header.",
+        "tags": [
+          "Webhook events"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingRunawayDetectedEvent"
               }
             }
           }
