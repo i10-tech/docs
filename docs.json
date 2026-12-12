@@ -28,6 +28,12 @@
               "migrating",
               "gmail-spam-rate"
             ]
+          },
+          {
+            "group": "Your account",
+            "pages": [
+              "account-security"
+            ]
           }
         ]
       },
