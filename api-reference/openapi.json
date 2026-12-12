@@ -4619,10 +4619,10 @@
           {
             "schema": {
               "type": "string",
-              "description": "Optional key to make retries safe. Replaying a request with the same key and body returns the original message id(s) without sending again; reusing it with a different body returns 409."
+              "description": "Optional key to make retries safe. Replaying a request with the same key and body within 24 hours returns the original message id(s) without sending again; reusing it with a different body within 24 hours returns 409. After 24 hours the key is free to use again."
             },
             "required": false,
-            "description": "Optional key to make retries safe. Replaying a request with the same key and body returns the original message id(s) without sending again; reusing it with a different body returns 409.",
+            "description": "Optional key to make retries safe. Replaying a request with the same key and body within 24 hours returns the original message id(s) without sending again; reusing it with a different body within 24 hours returns 409. After 24 hours the key is free to use again.",
             "name": "Idempotency-Key",
             "in": "header"
           }
@@ -4738,10 +4738,10 @@
           {
             "schema": {
               "type": "string",
-              "description": "Optional key to make retries safe. Replaying a request with the same key and body returns the original message id(s) without sending again; reusing it with a different body returns 409."
+              "description": "Optional key to make retries safe. Replaying a request with the same key and body within 24 hours returns the original message id(s) without sending again; reusing it with a different body within 24 hours returns 409. After 24 hours the key is free to use again."
             },
             "required": false,
-            "description": "Optional key to make retries safe. Replaying a request with the same key and body returns the original message id(s) without sending again; reusing it with a different body returns 409.",
+            "description": "Optional key to make retries safe. Replaying a request with the same key and body within 24 hours returns the original message id(s) without sending again; reusing it with a different body within 24 hours returns 409. After 24 hours the key is free to use again.",
             "name": "Idempotency-Key",
             "in": "header"
           }
