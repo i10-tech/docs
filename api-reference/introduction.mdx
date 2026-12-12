@@ -102,10 +102,10 @@ Error responses are a JSON object with three fields:
 | `name` | `string` | Stable, machine-readable error identifier. |
 | `message` | `string` | Human-readable explanation of what failed. |
 
-Two cases do not use this shape yet: a request body that is not valid JSON
-gets a plain-text `400`, and on some endpoints an invalid parameter or body
-field gets a `400` with a validation report instead of `422`. Treat any
-`400` as a bad request that will not succeed if retried unchanged.
+One case does not use this shape yet: a request body that is not valid JSON
+gets a plain-text `400`. Treat it as a bad request that will not succeed if
+retried unchanged. An invalid parameter or body field always gets `422` with
+`name: "validation_error"`.
 
 Common error names returned by public endpoints:
 
@@ -120,7 +120,7 @@ Common error names returned by public endpoints:
 | `403` | `sending_paused` | Sending is paused for the workspace. |
 | `403` | `sending_held` | Sending is held pending review. |
 | `404` | `not_found` | No matching resource exists for this workspace. |
-| `409` | `idempotency_conflict` | The `Idempotency-Key` was already used with a different request body. |
+| `409` | `idempotency_conflict` | The `Idempotency-Key` was already used with a different request body in the last 24 hours. |
 | `409` | `domain_already_exists` | That domain is already registered. |
 | `409` | `domain_already_claimed` | Another workspace verified that domain first. |
 | `409` | `template_already_submitted` | The same template is already waiting for review or approved. |
@@ -155,7 +155,10 @@ curl -X POST https://api.i10.tech/emails \
 ```
 
 - Replaying a request with the same `Idempotency-Key` and identical body
-  returns `200` with the original message id(s) without sending again.
-- Reusing an `Idempotency-Key` with a different request body returns `409` with
-  `name: "idempotency_conflict"`.
+  within 24 hours returns `200` with the original message id(s) without sending
+  again.
+- Reusing an `Idempotency-Key` with a different request body within 24 hours
+  returns `409` with `name: "idempotency_conflict"`.
+- After 24 hours the key is free to use again, and a request with it is a new
+  send.
 - Omitting `Idempotency-Key` treats every request as a distinct send.
