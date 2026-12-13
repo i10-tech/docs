@@ -1809,7 +1809,8 @@
                 },
                 "content_type": {
                   "type": "string",
-                  "maxLength": 255
+                  "maxLength": 255,
+                  "pattern": "^[\\x20-\\x7e]*$"
                 },
                 "content_id": {
                   "type": "string",
@@ -2021,7 +2022,8 @@
                   },
                   "content_type": {
                     "type": "string",
-                    "maxLength": 255
+                    "maxLength": 255,
+                    "pattern": "^[\\x20-\\x7e]*$"
                   },
                   "content_id": {
                     "type": "string",
