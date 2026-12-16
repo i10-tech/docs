@@ -117,6 +117,7 @@ Common error names returned by public endpoints:
 | `403` | `test_key_not_allowed` | Test keys cannot call this endpoint. Use a live key. |
 | `403` | `domain_not_verified` | The sending domain has not finished verification. |
 | `403` | `plan_limit_exceeded` | The workspace plan does not allow another resource. |
+| `403` | `api_not_entitled` | The workspace plan does not include API sending, for example a mailbox-only plan. Change plans to send through the API. |
 | `403` | `sending_paused` | Sending is paused for the workspace. |
 | `403` | `sending_held` | Sending is held pending review. |
 | `404` | `not_found` | No matching resource exists for this workspace. |
@@ -129,7 +130,9 @@ Common error names returned by public endpoints:
 | `413` | `validation_error` | The request body is too large. |
 | `422` | `validation_error` | Request parameters or JSON body failed validation. |
 | `429` | `daily_quota_exceeded` | Daily sending quota is exhausted. Do not retry automatically. |
+| `429` | `rate_limit_exceeded` | Too many messages in a short window for this plan, or a plan change is being finalized. Retry after `Retry-After` seconds. |
 | `429` | `monthly_quota_exceeded` | Monthly sending quota is exhausted. Do not retry automatically. |
+| `429` | `spend_limit_exceeded` | Sending more would take overage spend past the workspace's spending limit, or overage is paused because the subscription is past due or inactive. Raise the limit or fix the subscription in Billing settings. Do not retry automatically. |
 | `429` | `test_quota_exceeded` | The workspace used its 1,000 daily test units (UTC). Try again after midnight UTC, or use a live key. |
 | `500` | `internal_error` | An unexpected error on our side. |
 | `503` | `service_unavailable` | API keys could not be checked right now. Retry after `Retry-After` seconds. |
