@@ -1478,13 +1478,6 @@
                 "type": "integer",
                 "exclusiveMinimum": 0
               },
-              "budget_mode": {
-                "type": "string",
-                "enum": [
-                  "hard_stop",
-                  "alert_only"
-                ]
-              },
               "period_start": {
                 "type": "string"
               },
@@ -1505,7 +1498,6 @@
               "threshold_pct",
               "accrued_cents",
               "budget_cents",
-              "budget_mode",
               "period_start",
               "hard_stopped",
               "created_at"
@@ -1636,7 +1628,8 @@
               "daily_quota_exceeded",
               "monthly_quota_exceeded",
               "test_quota_exceeded",
-              "spend_budget_exceeded",
+              "spend_limit_exceeded",
+              "api_not_entitled",
               "runaway_loop_detected",
               "invalid_from_address",
               "invalid_to_address",
