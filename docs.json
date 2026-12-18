@@ -26,7 +26,8 @@
               "quickstart",
               "dns",
               "migrating",
-              "gmail-spam-rate"
+              "gmail-spam-rate",
+              "mailbox-sending-limits"
             ]
           }
         ]

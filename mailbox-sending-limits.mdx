@@ -1,0 +1,77 @@
+---
+title: Mailbox sending limits
+description: What counts when you send from an i10 mailbox, the limits that apply, and what your mail app shows when a message is refused.
+---
+
+Mail you send from an i10 mailbox, in any mail app, counts toward your
+workspace's mailbox sending limits. Your plan sets the numbers. This page
+explains what counts, which limits apply, and what happens when a message goes
+over one.
+
+## What counts
+
+Each message has three kinds of recipient:
+
+| Recipient | Example | Counts toward |
+| --- | --- | --- |
+| Outside i10 | `someone@gmail.com` | The seat's monthly allowance, the daily limit and the per-message limit |
+| Another i10 workspace | A customer who also uses i10 | The daily limit only |
+| Your own workspace | A colleague's mailbox | The daily limit for your own workspace only |
+
+One message to 60 people is 1 message and 60 recipients. A recipient listed
+twice in a day counts twice. Mail you receive never counts.
+
+Forwards, vacation replies and read receipts that i10 sends for your mailbox
+count the same way as mail you send yourself.
+
+## The limits
+
+Every limit applies to each mailbox on its own, so one busy mailbox never uses
+up another mailbox's limits.
+
+| Limit | Counts | What it stops |
+| --- | --- | --- |
+| Monthly | Outside recipients | Sending more than the seat includes |
+| Daily | Recipients outside your workspace in the last 24 hours | Bulk or app mail sent through a mailbox |
+| Per minute | Messages in the last 60 seconds | Scripts and compromised accounts |
+| Per message | Outside recipients in one message, at most 50 | Large blasts in one message |
+| Within your workspace | Recipients in your own workspace in the last 24 hours | Loops and runaway rules |
+| Attachments | Attachment size times outside recipients | Large files sent to many people |
+
+The monthly allowance belongs to the seat, not to the mailbox. If you replace
+a mailbox on the same seat, the new mailbox continues the seat's count for the
+month.
+
+<Note>
+  Overage, when your workspace turns it on, lets the monthly allowance run over
+  and bills the excess. It never lifts the daily, per-minute or per-message
+  limits.
+</Note>
+
+## When a message is refused
+
+A message is sent to all its recipients or to none of them. When it would go
+over a limit, i10 refuses the whole message before it leaves, and your mail
+app shows the reason. Nothing is billed for a refused message.
+
+| Your mail app shows | What to do |
+| --- | --- |
+| Too many outside recipients for one message. | Split the recipients across several messages. |
+| Too many messages in the last minute. Try again shortly. | Wait a minute and send again. |
+| Recipient limit outside your workspace exceeded for the last 24 hours. | Wait until earlier messages are more than 24 hours old. |
+| Recipient limit within your workspace exceeded for the last 24 hours. | Check for a mail rule that forwards in a loop. |
+| Attachments are too large for this many outside recipients. | Send fewer recipients per message, or share a link instead of the file. |
+| This message exceeds your monthly mailbox sending allowance. | Turn on mailbox overage, or wait for the next month. |
+| This message would exceed your workspace's spending limit. | Raise the spending limit in billing settings. |
+
+For every refusal except the temporary ones (the per-minute limit, or a
+subscription change in progress), i10 also emails the mailbox and
+the people who manage your workspace, at most once a day for each reason. That
+is how you hear about a refused forward or vacation reply, since no mail app
+is there to show it.
+
+## Mail to other i10 workspaces
+
+Mail between i10 workspaces never leaves i10, but it still counts toward the
+daily limit, the same as mail to outside recipients. Mail inside your own
+workspace has only its own daily limit.
