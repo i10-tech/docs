@@ -201,7 +201,12 @@ Retries send the same transformed bytes.
 If a transformation throws, exceeds the 50 ms CPU limit, or fails validation at
 delivery time, **i10 sends nothing to your endpoint**. The attempt is recorded
 as failed with `error_kind: "transform"` and follows the endpoint's retry
-schedule.
+schedule. If the sandbox itself is unavailable on i10's side, the delivery waits
+and is tried again later; that delay does not count as an attempt and does not
+affect the endpoint's health.
+
+Attempt logs show the names of your custom headers, including headers your
+transformation adds, but never their values.
 
 ## Retries, circuit breaker, and auto-disable
 
