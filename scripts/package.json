@@ -1,0 +1,14 @@
+{
+  "name": "i10-docs-consent-build",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild consent-source.ts --bundle --format=iife --target=es2020 --minify --outfile=../consent.js"
+  },
+  "dependencies": {
+    "@c15t/browser": "3.3.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

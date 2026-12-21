@@ -86,6 +86,9 @@ const STYLE = `
   box-shadow: var(--c-shadow);
   box-sizing: border-box;
 }
+.i10-c15t-dialog:focus {
+  outline: none;
+}
 .i10-c15t-heading {
   display: flex;
   align-items: center;
@@ -216,6 +219,22 @@ function policiesNode() {
   return p
 }
 
+function getDeepActiveElement(): HTMLElement | null {
+  let active: Element | null = document.activeElement
+  while (active?.shadowRoot?.activeElement) {
+    active = active.shadowRoot.activeElement
+  }
+  return active instanceof HTMLElement ? active : null
+}
+
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  const selector =
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  return Array.from(container.querySelectorAll<HTMLElement>(selector)).filter(
+    (node) => !node.hidden && node.getClientRects().length > 0,
+  )
+}
+
 function mount() {
   if (typeof window === "undefined" || window.__i10Consent) return
 
@@ -225,7 +244,8 @@ function mount() {
     consentCategories: ["necessary", ...CATEGORIES.map(([name]) => name)],
     storageConfig: { storageKey: "__Host-c15t" },
     reloadOnConsentRevoked: false,
-    journey: false,
+    // @c15t/browser 3.3.0 forwards prefetch.journey to the core runtime, not top-level journey.
+    prefetch: { journey: null },
   })
   window.__i10Consent = client
 
@@ -302,6 +322,7 @@ function mount() {
     role: "dialog",
     "aria-modal": "true",
     "aria-labelledby": "i10-c15t-dialog-title",
+    tabindex: "-1",
   })
   const dialogHead = el("div", { class: "i10-c15t-heading" })
   const dialogClose = el(
@@ -391,6 +412,12 @@ function mount() {
   let hasError = false
   let saving = false
   let lastSurface = "none"
+  let opener: HTMLElement | null = null
+
+  function openPreferences(trigger?: HTMLElement | null) {
+    opener = trigger ?? getDeepActiveElement()
+    client.openDialog()
+  }
 
   function setBusy(next: boolean) {
     saving = next
@@ -424,13 +451,26 @@ function mount() {
     const surface = snap.activeUI
     const dialogVisible = surface === "dialog"
     const bannerVisible = !dialogVisible && (surface === "banner" || hasError)
+    const openingDialog = dialogVisible && lastSurface !== "dialog"
+    const closingDialog = !dialogVisible && lastSurface === "dialog"
+    if (openingDialog && !opener) opener = getDeepActiveElement()
     banner.hidden = !bannerVisible
     backdrop.hidden = !dialogVisible
     bannerError.hidden = !hasError
     dialogError.hidden = !hasError
-    if (dialogVisible && lastSurface !== "dialog") syncInputs(true)
+    if (openingDialog) syncInputs(true)
     else syncInputs(false)
     lastSurface = surface
+    if (openingDialog) {
+      const target = getFocusableElements(dialog)[0] ?? dialog
+      target.focus()
+    } else if (closingDialog) {
+      const returnTo = opener
+      opener = null
+      if (returnTo && returnTo.isConnected && returnTo.getClientRects().length > 0) {
+        returnTo.focus()
+      }
+    }
   }
 
   function dismissDialog() {
@@ -479,7 +519,7 @@ function mount() {
   })
   bannerReject.addEventListener("click", () => void save("none"))
   bannerAccept.addEventListener("click", () => void save("all"))
-  bannerChoose.addEventListener("click", () => client.openDialog())
+  bannerChoose.addEventListener("click", () => openPreferences(bannerChoose))
   dialogClose.addEventListener("click", dismissDialog)
   backdrop.addEventListener("click", (event) => {
     if (event.target === backdrop) dismissDialog()
@@ -488,7 +528,32 @@ function mount() {
   dialogAccept.addEventListener("click", () => void save("all"))
   saveButton.addEventListener("click", () => void save("custom"))
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !backdrop.hidden) dismissDialog()
+    if (backdrop.hidden) return
+    if (event.key === "Escape") {
+      event.preventDefault()
+      dismissDialog()
+      return
+    }
+    if (event.key === "Tab") {
+      const focusables = getFocusableElements(dialog)
+      if (focusables.length === 0) {
+        event.preventDefault()
+        dialog.focus()
+        return
+      }
+      const first = focusables[0]!
+      const last = focusables[focusables.length - 1]!
+      const current = shadow.activeElement
+      if (event.shiftKey) {
+        if (!current || current === first || !dialog.contains(current)) {
+          event.preventDefault()
+          last.focus()
+        }
+      } else if (!current || current === last || !dialog.contains(current)) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
   })
 
   // Handle persistent footer link "#c15t-preferences" cleanly across SPA navigations.
@@ -496,12 +561,12 @@ function mount() {
     const target = event.target instanceof Element ? event.target.closest("a") : null
     if (target && target.getAttribute("href") === "#c15t-preferences") {
       event.preventDefault()
-      client.openDialog()
+      openPreferences(target instanceof HTMLElement ? target : null)
     }
   })
   const checkHash = () => {
     if (window.location.hash === "#c15t-preferences") {
-      client.openDialog()
+      openPreferences()
       history.replaceState(null, "", window.location.pathname + window.location.search)
     }
   }
