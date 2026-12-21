@@ -72,6 +72,27 @@
       "enabled": false
     }
   },
+  "footer": {
+    "links": [
+      {
+        "header": "Legal",
+        "items": [
+          {
+            "label": "Privacy policy",
+            "href": "https://i10.tech/legal/privacy"
+          },
+          {
+            "label": "Cookie policy",
+            "href": "https://i10.tech/legal/cookies"
+          },
+          {
+            "label": "Cookie settings",
+            "href": "#c15t-preferences"
+          }
+        ]
+      }
+    ]
+  },
   "redirects": [
     {
       "source": "/api",
