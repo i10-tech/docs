@@ -29,6 +29,18 @@
               "gmail-spam-rate",
               "mailbox-sending-limits"
             ]
+          },
+          {
+            "group": "Webhooks",
+            "pages": [
+              "webhooks"
+            ]
+          },
+          {
+            "group": "Single sign-on",
+            "pages": [
+              "entra-oidc"
+            ]
           }
         ]
       },
