@@ -1,40 +1,111 @@
 ---
 title: Migrating from Resend
-description: Change one import. The transport is identical on purpose.
+description: Change the package, the class name and the API key. Your calls stay the same.
+keywords: ["resend", "migrate", "switch", "sdk", "drop-in"]
 ---
 
-```diff
-- import { Resend } from "resend"
-+ import { I10 } from "@i10/node"
+i10's sending API uses Resend's paths, request bodies, responses and error
+names. Your calls, your `{ data, error }` handling and your webhook handlers
+stay as they are.
 
-- const client = new Resend(process.env.RESEND_API_KEY)
-+ const client = new I10(process.env.I10_API_KEY)
-```
+## Switch over
 
-Your call sites do not change. The header is `Authorization: Bearer`, the
-request and response bodies are the same shapes, and the error names are the
-same strings - that is a constraint i10 accepted up front rather than a
-coincidence.
+<Steps>
+  <Step title="Verify your domain">
+    Add your sending domain to i10 and publish its DNS records. Your records for
+    Resend can stay while you test. See [DNS setup](/dns).
+  </Step>
+  <Step title="Install the SDK">
+    ```bash
+    npm uninstall resend
+    npm install @i10/node
+    ```
+  </Step>
+  <Step title="Change the import and the key">
+    ```diff
+    - import { Resend } from "resend"
+    + import { I10 } from "@i10/node"
+
+    - const resend = new Resend(process.env.RESEND_API_KEY)
+    + const resend = new I10(process.env.I10_API_KEY)
+    ```
+
+    The SDK reads `I10_API_KEY` when you pass no key. It does not read
+    `RESEND_API_KEY`.
+  </Step>
+  <Step title="Move your webhooks">
+    Create your endpoint in i10 with the same URL and events, and replace the
+    signing secret in your app with the new `whsec_` one. i10 shows the secret
+    only once. See [Webhooks](#webhooks).
+  </Step>
+  <Step title="Deploy">
+    Send one email to `delivered@sandbox.i10.tech` to check the whole path. It is
+    simulated and never leaves i10.
+  </Step>
+</Steps>
+
+## What works today
+
+| Area | Status |
+| --- | --- |
+| Emails: send, batch, schedule, cancel, list, get, metrics, attachments, share links | Works |
+| Domains, API keys, suppressions, templates, webhooks, logs, usage | Works |
+| Domain claims, connect links and Forge setup | Not available yet |
+| Contacts, audiences, segments, topics, broadcasts | Not available yet |
+| Automations, events, inboxes, receiving, OAuth grants | Not available yet |
+
+The SDK has the methods for all of them. A method that is not available yet
+returns an `error`, never a made-up success.
 
 ## What is different
 
-**The key format.** i10 keys are `i10_live_…` and `i10_test_…`, so they are
-recognisable in your logs and greppable in a secret scan.
+| In Resend | In i10 |
+| --- | --- |
+| Up to 40 MB per email | Attachments may total 10 MB |
+| An attachment can be a URL in `path` | Refused with `invalid_attachment`. Send the file as `content` |
+| A send can carry a `topic_id` | Refused with a `422` until topics are available, so nobody who opted out gets the mail |
+| You can read a webhook's signing secret again | Only creating the webhook or rotating the secret returns it |
+| `domain_id` on a `full_access` key is ignored | Refused with a `422`, because the key would reach more than you asked for |
+| Two requests at once with one idempotency key: one gets a `409` | Both get the same answer |
+| Times look like `2026-12-24 07:59:35.563000+00` | ISO 8601: `2026-12-24T07:59:35.563Z` |
+| A domain is created in the region you ask for | The `region` is accepted, and the answer names the real one, `eu-central-1` |
+| Requests per second are limited, with `ratelimit-*` headers | No such limit and no such headers |
+| An email can move to any time within 30 days from now | The new time must also be within 30 days of when the email was created |
+| A log has `request_body` and `response_body` | Both are `null`. i10 does not store them |
+| Metrics answer any breakdown | More than 10,000 rows is a `422`. Use a shorter range or filter by ID |
+| Click events always carry the IP address | They do too, and you can turn it off for your workspace |
 
-**Fewer records to start.** Resend asks for three DNS records before your first
-send. i10's quick start is one; the other two are an upgrade you make before
-volume matters. See [DNS setup](/dns).
+## Webhooks
 
-**A 429 names the limit you hit.** `daily_quota_exceeded` means the account is
-out of sending budget for the day, and retrying will not help until it resets.
-`monthly_quota_exceeded` is the same for a free workspace's monthly limit: it
-lifts at the next monthly reset, or with a paid plan. Resend's clients often
-treat every 429 as "slow down and retry"; `@i10/node` exposes `error.retryable`,
-which is false for both, so a retry loop never hammers a quota.
+Events have the same names and the same `type`, `created_at` and `data`. i10
+adds an `id` and a `sequence` to each event.
 
-## What is not built yet
+Every request is signed the same way, under both header names: `svix-id`,
+`svix-timestamp` and `svix-signature`, and `webhook-id`, `webhook-timestamp` and
+`webhook-signature`. Verification code for Resend works after you change the
+secret:
 
-This SDK is pre-1.0. The wire contract in this documentation is the target,
-and it has not yet been diffed against live Resend traffic field by field.
-Treat compatibility as an intent under active verification rather than a
-guarantee, and please report anything that differs.
+```ts
+const event = i10.webhooks.verify({
+  payload: rawBody,
+  headers: {
+    id: request.headers.get("webhook-id")!,
+    timestamp: request.headers.get("webhook-timestamp")!,
+    signature: request.headers.get("webhook-signature")!,
+  },
+  webhookSecret: process.env.I10_WEBHOOK_SECRET!,
+})
+```
+
+You can subscribe to every Resend event name, so an existing list of events is
+accepted. Events about features that are not available yet, such as
+`contact.created` or `email.received`, are never sent.
+
+## Limits and quotas
+
+A `429` names the limit you reached. `daily_quota_exceeded` lifts at midnight
+UTC. `monthly_quota_exceeded` lifts when the month resets or when you upgrade.
+Do not retry either one in a loop.
+
+A successful send answers with `x-resend-monthly-quota`, the emails used before
+that request. Plans with a daily allowance also get `x-resend-daily-quota`.

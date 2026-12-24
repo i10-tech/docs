@@ -34,11 +34,21 @@ does: see [Test mode](#test-mode).
   mobile apps, or public repositories.
 </Warning>
 
-Domain-restricted keys can send mail and retrieve messages for their allowed
-domains (`POST /emails`, `POST /emails/batch`, and `GET /emails/{id}`), and can
-read the webhook event catalog (`GET /webhook-event-types`), which holds no
-workspace data. Every other workspace-level endpoint (domains, webhooks,
-suppressions, and trusted templates) requires an unrestricted key.
+### Permissions
+
+A key has one of two permissions:
+
+- `full_access`: every endpoint.
+- `sending_access`: only `POST /emails` and `POST /emails/batch`. Any other
+  endpoint answers `401` with `name: "restricted_api_key"`. Use this one in an app
+  that only sends.
+
+A key can also be restricted to domains. It then sends from those domains only,
+and it lists, reads, cancels and measures only their emails. It can read the
+webhook event catalog (`GET /webhook-event-types`), which holds no workspace data.
+Endpoints that belong to the whole workspace (domains, webhooks, suppressions,
+templates, trusted templates, logs and usage) answer `403` with
+`name: "restricted_api_key"`.
 
 ## Test mode
 
@@ -52,18 +62,23 @@ live send would be accepted too. The email is then stored and returned like a
 real one, and `GET /emails/{id}` reports it with `"mode": "test"`, but it is
 never handed to a mail server.
 
-Instead, i10 simulates delivery. Every test email gets an `email.sent` and an
-`email.delivered` event. To simulate other outcomes, send to these addresses:
+Instead, i10 simulates delivery. To choose the outcome, send to one of these
+addresses:
 
 | Recipient | Simulated outcome |
 | --- | --- |
-| `bounced@sandbox.i10.tech` | `email.bounced` (a permanent bounce) |
-| `complained@sandbox.i10.tech` | `email.complained` (a spam complaint) |
-| Any other address | `email.delivered` |
+| `delivered@sandbox.i10.tech` | `email.sent`, then `email.delivered` |
+| `bounced@sandbox.i10.tech` | `email.sent`, then `email.bounced` (a permanent bounce) |
+| `complained@sandbox.i10.tech` | `email.sent`, `email.delivered`, then `email.complained` |
+| `suppressed@sandbox.i10.tech` | `email.suppressed`, and nothing is sent |
 
-You can add a label after a `+`, for example `bounced+signup@sandbox.i10.tech`.
-Simulated bounces and complaints never add the address to your suppression
-list.
+With a test key, any other address counts as delivered. You can add a label after
+a `+`, for example `bounced+signup@sandbox.i10.tech`, except for `suppressed`.
+Resend's own test addresses at `resend.dev` work the same way.
+
+These addresses are simulated with a live key too. One email cannot mix them with
+real recipients. Simulated bounces and complaints never add an address to your
+suppression list.
 
 Events about test emails go to your webhook endpoints like any other event,
 with `"test": true` in their `data`. Check that field if your handler should
@@ -78,11 +93,12 @@ returns `429` with `name: "test_quota_exceeded"`.
 A test key can only:
 
 - send email (`POST /emails` and `POST /emails/batch`),
-- read test emails (`GET /emails/{id}`; a live email returns `404`),
+- use the other email endpoints: list, read, cancel, reschedule, metrics,
+  attachments and share links. It sees test emails only; a live email returns
+  `404`,
 - list and read domains (`GET /domains` and `GET /domains/{id}`).
 
-Every other endpoint returns `403` with `name: "test_key_not_allowed"`. Use a
-live key to change domains, webhooks, suppressions or trusted templates.
+Every other endpoint returns `403` with `name: "test_key_not_allowed"`.
 
 ## Errors
 
@@ -102,33 +118,35 @@ Error responses are a JSON object with three fields:
 | `name` | `string` | Stable, machine-readable error identifier. |
 | `message` | `string` | Human-readable explanation of what failed. |
 
-One case does not use this shape yet: a request body that is not valid JSON
-gets a plain-text `400`. Treat it as a bad request that will not succeed if
-retried unchanged. An invalid parameter or body field always gets `422` with
-`name: "validation_error"`.
-
 Common error names returned by public endpoints:
 
 | Status | `name` | Meaning |
 | --- | --- | --- |
-| `401` | `invalid_access` | The API key is missing, malformed, or unknown. |
+| `400` | `validation_error` | The body is not valid JSON or is over the size limit. Outside the sending endpoints, also an unknown, revoked or expired API key. |
+| `400` | `invalid_idempotency_key` | The `Idempotency-Key` is empty or longer than 256 characters. |
+| `401` | `missing_api_key` | The request has no `Authorization` header. |
+| `401` | `validation_error` | On the sending endpoints: the API key is unknown, revoked or expired. |
+| `401` | `restricted_api_key` | A `sending_access` key was used on an endpoint that does not send. |
 | `403` | `ip_not_allowed` | The workspace only accepts API calls from listed IP addresses, and this one is not listed. |
 | `403` | `restricted_api_key` | The key's scope does not permit this domain or resource. |
 | `403` | `test_key_not_allowed` | Test keys cannot call this endpoint. Use a live key. |
-| `403` | `domain_not_verified` | The sending domain has not finished verification. |
+| `403` | `validation_error` | The `from` domain is not verified in this workspace. |
 | `403` | `plan_limit_exceeded` | The workspace plan does not allow another resource. |
 | `403` | `api_not_entitled` | The workspace plan does not include API sending, for example a mailbox-only plan. Change plans to send through the API. |
 | `403` | `sending_paused` | Sending is paused for the workspace. |
 | `403` | `sending_held` | Sending is held pending review. |
-| `404` | `not_found` | No matching resource exists for this workspace. |
-| `409` | `idempotency_conflict` | The `Idempotency-Key` was already used with a different request body in the last 24 hours. |
+| `404` | `not_found` | No matching resource exists for this workspace, or `after` or `before` names one that does not exist. |
+| `405` | `method_not_allowed` | The path exists, but not with this method. The `Allow` header lists the methods. |
+| `409` | `invalid_idempotent_request` | The `Idempotency-Key` was already used with a different request body in the last 24 hours. |
 | `409` | `domain_already_exists` | That domain is already registered. |
 | `409` | `domain_already_claimed` | Another workspace verified that domain first. |
 | `409` | `template_already_submitted` | The same template is already waiting for review or approved. |
-| `409` | `confirmation_required` | Removing a spam-complaint suppression needs `confirm=complaint`. |
 | `409` | `validation_error` | The webhook endpoint or delivery is in a state that does not allow this action. |
 | `413` | `validation_error` | The request body is too large. |
-| `422` | `validation_error` | Request parameters or JSON body failed validation. |
+| `422` | `validation_error` | A parameter or a field has a value that is not allowed. |
+| `422` | `missing_required_field` | A required field is missing. |
+| `422` | `invalid_attachment` | An attachment has no `content`. |
+| `422` | `invalid_permission` | The `permission` of an API key is neither `full_access` nor `sending_access`. |
 | `429` | `daily_quota_exceeded` | Daily sending quota is exhausted. Do not retry automatically. |
 | `429` | `rate_limit_exceeded` | Too many messages in a short window for this plan, or a plan change is being finalized. Retry after `Retry-After` seconds. |
 | `429` | `monthly_quota_exceeded` | Monthly sending quota is exhausted. Do not retry automatically. |
@@ -161,7 +179,24 @@ curl -X POST https://api.i10.tech/emails \
   within 24 hours returns `200` with the original message id(s) without sending
   again.
 - Reusing an `Idempotency-Key` with a different request body within 24 hours
-  returns `409` with `name: "idempotency_conflict"`.
+  returns `409` with `name: "invalid_idempotent_request"`.
 - After 24 hours the key is free to use again, and a request with it is a new
   send.
 - Omitting `Idempotency-Key` treats every request as a distinct send.
+
+## Batch validation
+
+`POST /emails/batch` checks every email first. By default (`strict`), one bad
+email refuses the whole batch and nothing is sent. With the header
+`x-batch-validation: permissive`, the good emails are sent and the answer is `202`
+with an `errors` list that names the index and the problem of each bad one.
+
+## Pagination
+
+Lists answer with `object: "list"`, `has_more` and `data`, newest first. Use
+`limit` (1 to 100) and either `after` or `before` with the ID of an item:
+
+```bash
+curl "https://api.i10.tech/emails?limit=20&after=01a2a8d6-d0e3-7d70-b416-4eee2f5646cb" \
+  -H "Authorization: Bearer i10_live_..."
+```
