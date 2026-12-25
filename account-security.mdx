@@ -1,0 +1,40 @@
+---
+title: Account security
+description: When the console asks you to confirm it is you, and what happens after too many wrong passwords.
+keywords: ["confirm", "verify", "password", "lockout", "locked", "passkey", "two-factor"]
+---
+
+## Confirming it is you
+
+Some actions in the console can't be undone or give access to your account, so
+before they run the console asks you to confirm it is you, even though you are
+already signed in. They include:
+
+- creating, changing or revoking API keys, and rotating a webhook signing secret
+- deleting, moving or transferring a domain
+- managing mailboxes, team inboxes, team members and single sign-on
+- changing your password or deleting your account
+
+You confirm with any method your account has: a passkey, your password, a code
+sent to your email address or phone, your authenticator app, or a backup code.
+A passkey is offered first when you have one. Once you confirm, the console
+doesn't ask again for a few minutes.
+
+## Too many wrong passwords
+
+Each wrong password you type to confirm it is you, or as your current password
+when you change it, counts toward a limit.
+
+- The console tells you how many attempts you have left before the limit.
+- After **10** wrong passwords, your account is **locked for 60 minutes**, and
+  you are signed out on every device.
+- The sign-in page then says your account is locked and when you can sign in
+  again.
+
+<Tip>
+  Not sure of your password? Choose another method, such as a passkey, an
+  emailed code or your authenticator app, instead of guessing.
+</Tip>
+
+When the lock ends, sign in as usual. If you no longer know your password,
+choose **Forgot your password?** on the sign-in page.

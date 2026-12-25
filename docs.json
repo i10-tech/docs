@@ -30,6 +30,12 @@
               "gmail-spam-rate",
               "mailbox-sending-limits"
             ]
+          },
+          {
+            "group": "Your account",
+            "pages": [
+              "account-security"
+            ]
           }
         ]
       },
