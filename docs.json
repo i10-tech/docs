@@ -14,10 +14,7 @@
       "light": "#FFFFFF"
     }
   },
-  "favicon": {
-    "light": "/favicon-light.svg",
-    "dark": "/favicon-dark.svg"
-  },
+  "favicon": "https://docs.i10.tech/favicon.svg",
   "navigation": {
     "tabs": [
       {
