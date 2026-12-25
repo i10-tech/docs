@@ -2,18 +2,19 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "maple",
   "name": "i10",
-  "description": "Transactional and human email. Keep your code, change one import.",
+  "description": "Email, both ways. An email API for your product, real mailboxes for your team, and agents that work beside them.",
   "colors": {
-    "primary": "#7A4F00",
-    "light": "#FBD530",
-    "dark": "#9A6700"
+    "primary": "#0F8A5F",
+    "light": "#69E9B5",
+    "dark": "#0B6E4B"
   },
   "background": {
     "color": {
-      "dark": "#09090B"
+      "dark": "#090909",
+      "light": "#FFFFFF"
     }
   },
-  "favicon": "/favicon.ico",
+  "favicon": "/favicon.svg",
   "navigation": {
     "tabs": [
       {
@@ -78,5 +79,74 @@
       "destination": "/api-reference/introduction",
       "permanent": true
     }
-  ]
+  ],
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg",
+    "href": "https://i10.tech"
+  },
+  "appearance": {
+    "default": "dark"
+  },
+  "navbar": {
+    "links": [
+      {
+        "href": "https://i10.tech",
+        "label": "Website"
+      },
+      {
+        "href": "https://i10.tech/contact",
+        "label": "Contact"
+      }
+    ],
+    "primary": {
+      "type": "button",
+      "label": "Dashboard",
+      "href": "https://dash.i10.tech"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/i10-tech",
+      "linkedin": "https://www.linkedin.com/company/i10-tech",
+      "website": "https://i10.tech",
+      "x": "https://x.com/i10dottech"
+    }
+  },
+  "search": {
+    "prompt": "Search i10 docs..."
+  },
+  "icons": {
+    "library": "lucide"
+  },
+  "styling": {
+    "eyebrows": "breadcrumbs",
+    "codeblocks": {
+      "theme": {
+        "light": "github-light",
+        "dark": "github-dark"
+      }
+    }
+  },
+  "contextual": {
+    "options": [
+      "copy",
+      "view",
+      "chatgpt",
+      "claude",
+      "cursor",
+      "vscode"
+    ],
+    "display": "header"
+  },
+  "thumbnails": {
+    "preset": "minimal",
+    "appearance": "dark",
+    "surface": "neutral",
+    "eyebrow": {
+      "source": "group",
+      "style": "plain",
+      "color": "#69E9B5"
+    }
+  }
 }
