@@ -86,7 +86,7 @@
     "href": "https://i10.tech"
   },
   "appearance": {
-    "default": "dark"
+    "default": "system"
   },
   "navbar": {
     "links": [
