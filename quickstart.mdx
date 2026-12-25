@@ -20,7 +20,7 @@ changes and why you want it before volume matters.
 ## 2. Install the SDK
 
 ```bash
-pnpm add @i10/node
+npm install @i10/node
 ```
 
 ## 3. Send
@@ -28,14 +28,20 @@ pnpm add @i10/node
 ```ts
 import { I10 } from "@i10/node"
 
-const i10 = new I10(process.env.I10_API_KEY!)
+const i10 = new I10(process.env.I10_API_KEY)
 
-await i10.emails.send({
+const { data, error } = await i10.emails.send({
   from: "hello@yourdomain.com",
   to: "someone@example.com",
   subject: "Hello",
   html: "<p>It works.</p>",
 })
+
+if (error) {
+  console.error(error.name, error.message)
+} else {
+  console.log(data.id)
+}
 ```
 
 <Tip>
@@ -47,10 +53,9 @@ await i10.emails.send({
 
 ## Idempotency
 
-Anything a retry could duplicate should carry an idempotency key. A replay with
-the same key returns the **first** result rather than sending again - which is
-the difference between a flaky network and a customer receiving four password
-reset emails.
+Add an idempotency key to any send that your code may retry. A second request
+with the same key returns the **first** result and sends nothing, so a customer
+never gets the same password reset four times.
 
 ```ts
 await i10.emails.send(email, { idempotencyKey: `reset-${userId}-${tokenId}` })
@@ -58,21 +63,17 @@ await i10.emails.send(email, { idempotencyKey: `reset-${userId}-${tokenId}` })
 
 ## Errors
 
-Every non-2xx throws an `I10Error` carrying the API's machine-readable name.
-`retryable` is computed for you, because the distinction that matters most is
-easy to get wrong:
+Methods do not throw when the API refuses a request. They return an `error` with
+the `statusCode`, a `name` you can switch on, and a `message`:
 
 ```ts
-import { I10Error } from "@i10/node"
+const { data, error } = await i10.emails.send(email)
 
-try {
-  await i10.emails.send(email)
-} catch (error) {
-  if (error instanceof I10Error && error.retryable) {
-    // A transient server error - back off and try again.
-  }
-  // daily_quota_exceeded is NOT retryable. It is a billing state, and
-  // retrying it is a hot loop against something that will not change on
-  // its own.
+if (error?.name === "daily_quota_exceeded") {
+  // Out of quota until midnight UTC. Retrying sooner does not help.
+} else if (error && error.statusCode !== null && error.statusCode >= 500) {
+  // A problem on our side. Wait, then retry with the same idempotency key.
 }
 ```
+
+See [every error name](/api-reference/introduction#errors).
