@@ -114,8 +114,9 @@ session:
 - **Web sessions:** i10 ends only the i10 sessions bound to that exact `sid` on
   that connection. Sessions on other connections or workspaces are not affected.
 - **Mail devices (managed accounts only):** If the user is a **managed account**
-  of that workspace (required SSO), i10 also raises their credential epoch and
-  ends their mail devices in that workspace.
+  of that workspace (required SSO), i10 also ends the mail device codes on their
+  phones and computers. Their mail password is checked again at the next mail
+  sign-in.
 - **Unmanaged accounts (optional SSO):** Under optional SSO, members keep their
   own password, passkey, and MFA. Signing out at Microsoft ends their
   SSO-bound web session, but does **not** end their mail devices.
