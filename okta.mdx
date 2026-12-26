@@ -1,0 +1,263 @@
+---
+title: Connect Okta for single sign-on
+sidebarTitle: Okta
+description: Let your team sign in to i10 with Okta, over OpenID Connect or SAML, and sign people out of i10 when they sign out of Okta or lose access.
+keywords: ["okta", "sso", "saml", "oidc", "single sign-on", "event hook", "sign out", "passkey"]
+---
+
+Connect Okta to your i10 workspace so people sign in with their Okta account.
+You set up the connection first, then an Okta event hook, which tells i10 when
+someone signs out of Okta or is suspended.
+
+## Before you start
+
+You need:
+
+- A plan that includes single sign-on. The i10 console tells you if yours does
+  not.
+- To be an owner or admin of the i10 workspace. Some steps need an owner, and
+  the console says which.
+- An Okta admin who can create an app. The event hook needs an Okta super admin.
+- Access to your domain's DNS, unless you already verified the domain for
+  sending with i10.
+
+## Connect Okta
+
+In the i10 console, open **Settings > Single sign-on** and choose **Set up**. If
+you already have a connection, the button is **Add another connection**.
+
+<Steps>
+  <Step title="Choose Okta">
+    i10 sets up OpenID Connect (OIDC), which has the least to configure. To use
+    SAML instead, choose **Use SAML instead** in the **Connect Okta** step.
+  </Step>
+  <Step title="Add your domain">
+    Add the domain in your team's email addresses. i10 gives you a `TXT` record to
+    publish at your DNS provider. A domain you already send from needs no new
+    record.
+  </Step>
+  <Step title="Connect Okta">
+    Create the app in Okta and copy its values into i10. The next section has the
+    steps for [OIDC and SAML](#create-the-app-in-okta).
+  </Step>
+  <Step title="Test it">
+    Choose **Test sign-in** and sign in to Okta as yourself. The test creates and
+    changes nobody. If it does not pass, i10 shows what to fix.
+  </Step>
+  <Step title="Turn it on">
+    Choose **Offer it** to add Okta beside the ways people sign in today, or
+    **Require it** to make Okta the only way in for your domain. Read
+    [Require SSO](#require-sso) before you require it.
+  </Step>
+</Steps>
+
+People who sign in for the first time get an account as a member. If a directory
+is connected to your workspace, the directory decides who has an account instead.
+
+## Create the app in Okta
+
+<Tabs>
+  <Tab title="OIDC (recommended)">
+    <Steps>
+      <Step title="Create the app">
+        In the Okta Admin Console, open **Applications**, then choose **Create App
+        Integration**. Choose **OIDC - OpenID Connect**, then **Web Application**.
+      </Step>
+      <Step title="Add the redirect URI">
+        Name the app `i10` and keep **Authorization Code** selected. Paste the
+        redirect URI from the i10 console as the **Sign-in redirect URI**.
+      </Step>
+      <Step title="Choose who can sign in">
+        Under **Assignments**, pick who can use i10, then save the app.
+
+        If Okta's Federation Broker Mode is on for the app, everyone in your Okta
+        organization can sign in without being assigned. Turn it off to control
+        access with assignments.
+      </Step>
+      <Step title="Copy the values into i10">
+        From the app's **General** tab, copy the **Client ID** and **Client
+        secret** into i10. Enter your **Okta domain** too, such as
+        `acme.okta.com`.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="SAML">
+    <Steps>
+      <Step title="Create the app">
+        In the Okta Admin Console, open **Applications**, then choose **Create App
+        Integration**. Choose **SAML 2.0** and name the app `i10`.
+      </Step>
+      <Step title="Enter the SAML settings">
+        Paste the **Single sign-on URL** and the **Audience URI (SP Entity ID)**
+        from the i10 console. Keep **Use this for Recipient URL and Destination
+        URL** selected, and set **Name ID format** to **Persistent**.
+      </Step>
+      <Step title="Add the attribute statements">
+        | Name | Value |
+        | --- | --- |
+        | `email` | `user.email` |
+        | `firstName` | `user.firstName` |
+        | `lastName` | `user.lastName` |
+      </Step>
+      <Step title="Assign people">
+        Under **Assignments**, assign the people who can use i10.
+      </Step>
+      <Step title="Copy the metadata URL into i10">
+        On the app's **Sign On** tab, copy the **Metadata URL**. It contains the
+        app's key, which starts with `exk`, not the app ID, which starts with
+        `0oa`:
+
+        ```text
+        https://your-org.okta.com/app/exk.../sso/saml/metadata
+        ```
+      </Step>
+      <Step title="Let i10 ask for a fresh sign-in">
+        Set **Honor Force Authentication** to **Yes** in the Okta app. i10 asks
+        people to sign in again before sensitive changes, and Okta ignores that
+        request without this setting.
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+<Note>
+  Okta's authentication policy for the app decides whether people need a second
+  factor. A new app uses your organization's default policy.
+</Note>
+
+## Set up the event hook
+
+With an event hook, Okta tells i10 when someone signs out, is suspended or
+changes their password. Without it, signing out of Okta does not sign anyone out
+of i10.
+
+<Steps>
+  <Step title="Create a secret in i10">
+    Open the connection under **Settings > Single sign-on**. In the **Mail
+    sign-in** section, find **Okta event hook** and choose **Create secret**. Only
+    a workspace owner can do this.
+
+    Copy the secret now. i10 shows it once.
+  </Step>
+  <Step title="Create the hook in Okta">
+    In the Okta Admin Console, open **Workflow > Event Hooks** and choose
+    **Create Event Hook**. Fill in:
+
+    | Okta field | Value |
+    | --- | --- |
+    | **Name** | `i10` |
+    | **URL** | The URL shown under **Okta event hook** in i10 |
+    | **Authentication field** | `Authorization` |
+    | **Authentication secret** | The secret you copied from i10 |
+
+    If your organization uses event hook filters, some of these fields have
+    slightly different names. You do not need a filter.
+  </Step>
+  <Step title="Subscribe to the events">
+    Under **Subscribe to events**, add every event in
+    [Events to subscribe to](#events-to-subscribe-to).
+  </Step>
+  <Step title="Verify the hook">
+    Choose **Save & Continue**, then **Verify**. Okta lists the hook as
+    **Active**. According to Okta, it can take several minutes before a new hook
+    receives events.
+  </Step>
+  <Step title="Check that it works">
+    Sign in to i10 through Okta, then sign out of Okta. Wait a moment and reload
+    i10. It asks you to sign in again.
+  </Step>
+</Steps>
+
+### Events to subscribe to
+
+**When someone signs out of Okta**, i10 signs them out too:
+
+- `user.session.end`
+
+**When someone loses access or an admin resets their account**, i10 signs them
+out and ends the mail device codes on their phones and computers:
+
+- `user.session.clear`
+- `user.lifecycle.suspend`
+- `user.lifecycle.deactivate`
+- `user.lifecycle.delete.initiated`
+- `user.account.reset_password`
+- `application.user_membership.remove`
+
+**When a password or a sign-in rule changes**, i10 checks mail passwords with
+Okta again at the next mail sign-in, instead of a few minutes later:
+
+- `user.account.update_password`
+- `user.account.lock`
+- `application.lifecycle.deactivate`
+- `policy.lifecycle.activate`
+- `policy.lifecycle.deactivate`
+- `policy.lifecycle.update`
+- `policy.rule.activate`
+- `policy.rule.add`
+- `policy.rule.deactivate`
+- `policy.rule.delete`
+- `policy.rule.update`
+
+<Note>
+  Removing someone's i10 app in Okta signs them out only on an OIDC connection.
+  With SAML, suspend or deactivate the person in Okta to sign them out at once.
+</Note>
+
+### Replace the secret
+
+Choose **Rotate secret** in i10 and paste the new secret into Okta straight away.
+The old one stops working at once, and events that Okta sends in between are lost.
+
+## What signing out does
+
+| Signing out of | What happens |
+| --- | --- |
+| Okta | Their i10 sessions from this connection end |
+| i10 | Only their i10 session ends. They stay signed in to Okta |
+
+By default, Okta does not tell i10 which i10 session belongs to which Okta
+session. i10 then ends every session the person started through this connection,
+on all their devices. A session they started another way, such as with a passkey,
+stays.
+
+## Require SSO
+
+Open the connection and set **How people sign in**:
+
+| Setting | Who must use Okta |
+| --- | --- |
+| **Off** | Nobody. Okta is not offered at sign-in |
+| **Optional** | Nobody. People at your domain can choose it |
+| **Required for the domain** | Everyone with a verified address at your domain |
+| **Required for everyone** | Every member, whatever their address |
+
+Only an owner can require SSO, and a test sign-in must have passed in the last 24
+hours.
+
+Owners and admins whose i10 account does not sign in through Okta can still get
+in with a passkey, so an Okta outage does not lock everyone out. If you are such
+an owner, add a passkey to your account first, under **Security** on
+your account page. i10 refuses the change until you have one.
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Signing out of Okta does not sign people out of i10">
+    Check that the hook is **Active** in Okta, that it is subscribed to
+    `user.session.end`, and that its secret is the latest one you created in i10.
+  </Accordion>
+  <Accordion title="Okta cannot verify the hook">
+    Check that **Authentication field** is `Authorization`, that the whole secret
+    was pasted, and that the URL is the one from this connection. If you lost the
+    secret, choose **Rotate secret** in i10 and paste the new one.
+  </Accordion>
+  <Accordion title="i10 says to add a passkey first">
+    Requiring SSO would lock you out, because your own account does not sign in
+    through Okta. Add a passkey to your account, then require SSO again.
+  </Accordion>
+  <Accordion title="The SAML metadata URL is not found">
+    The URL must contain the app's `exk` key. The app ID, which starts with `0oa`,
+    does not work there.
+  </Accordion>
+</AccordionGroup>
