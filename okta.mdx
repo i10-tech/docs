@@ -200,8 +200,9 @@ Okta again at the next mail sign-in, instead of a few minutes later:
 - `policy.rule.update`
 
 <Note>
-  Removing someone's i10 app in Okta signs them out only on an OIDC connection.
-  With SAML, suspend or deactivate the person in Okta to sign them out at once.
+  With SAML, Okta does not tell i10 which app someone lost. i10 signs them out
+  when they lose any app in Okta. If they still have i10, they can sign back in
+  straight away.
 </Note>
 
 ### Replace the secret
