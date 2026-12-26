@@ -170,12 +170,13 @@ of i10.
 
 ### Events to subscribe to
 
-**When someone signs out of Okta**, i10 signs them out too:
+**When someone signs out of Okta**, i10 signs them out on that device:
 
 - `user.session.end`
 
 **When someone loses access or an admin resets their account**, i10 signs them
-out and ends the mail device codes on their phones and computers:
+out everywhere and ends the mail device codes on their phones and computers.
+Losing an app counts only when the app is i10:
 
 - `user.session.clear`
 - `user.lifecycle.suspend`
@@ -199,11 +200,18 @@ Okta again at the next mail sign-in, instead of a few minutes later:
 - `policy.rule.delete`
 - `policy.rule.update`
 
-<Note>
-  With SAML, Okta does not tell i10 which app someone lost. i10 signs them out
-  when they lose any app in Okta. If they still have i10, they can sign back in
-  straight away.
-</Note>
+### What Okta sends to i10
+
+An Okta event hook covers your whole organization, not one app. For the events
+you subscribe to, Okta also sends i10 the events of people who do not use i10.
+Each one says who it was about, when it happened, and the address and browser it
+came from. It does not contain a
+password, and nobody can sign in with the session ID in it.
+
+i10 ignores events about people who do not use it, and does not store the events
+it receives. To send less, use Okta's early-access
+[event hook filters](https://help.okta.com/oie/en-us/content/topics/automation-hooks/event-hooks-el.htm),
+which can limit a hook to the groups you choose.
 
 ### Replace the secret
 
@@ -214,13 +222,15 @@ The old one stops working at once, and events that Okta sends in between are los
 
 | Signing out of | What happens |
 | --- | --- |
-| Okta | Their i10 sessions from this connection end |
-| i10 | Only their i10 session ends. They stay signed in to Okta |
+| Okta | They are signed out of i10 on the same kind of device |
+| i10 | Only that i10 session ends. They stay signed in to Okta |
 
-By default, Okta does not tell i10 which i10 session belongs to which Okta
-session. i10 then ends every session the person started through this connection,
-on all their devices. A session they started another way, such as with a passkey,
-stays.
+Signing out of Okta on a Mac leaves i10 signed in on an iPhone. Two devices of
+the same kind, such as two Macs, are both signed out, and so is any device i10
+does not recognize. An iPad can count as a Mac.
+
+Sessions they started another way, such as with a passkey, stay. So does mail in
+their mail app.
 
 ## Require SSO
 
