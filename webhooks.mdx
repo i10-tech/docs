@@ -1,0 +1,289 @@
+---
+title: Webhooks
+description: How i10 delivers webhooks, including ordering, sequence numbers, batching, transformations, retries, circuit breaking, and auto-disable.
+---
+
+i10 delivers webhook events at least once over HTTPS. Your endpoint confirms
+receipt by returning any `2xx` status code within 10 seconds. Redirects are not
+followed.
+
+## Delivery order and concurrency
+
+i10 does not guarantee strict per-endpoint delivery order. Instead:
+
+- **One event in flight per resource.** Events for the same resource are never
+  dispatched at the same time. For example, two events for the same `email_id`
+  are not in flight together. The table below shows what counts as one resource.
+- **Parallel across resources.** Events for different resources are delivered in
+  parallel.
+- **Adaptive concurrency.** Each endpoint starts with a concurrency window of 4
+  in-flight requests and grows as `2xx` responses come back. Concurrency halves
+  (down to 1) when your receiver returns `429` or `5xx`, times out, or slows
+  down (when the 90th-percentile response time over the last 20 responses
+  exceeds the larger of 500 ms or 3 times the fastest observed response).
+- **Rate limit cap.** If you set `rate_limit` on the endpoint (`1` to `1000`
+  deliveries per second), a token bucket enforces that ceiling independently of
+  adaptive concurrency, so delivery never exceeds your configured limit.
+
+| Events | Same resource when they share |
+| --- | --- |
+| `email.*` | `email_id` |
+| `domain.*`, `suppression.*` | `id` |
+| `member.*` | `user_id` |
+| `webhook_endpoint.*` | `endpoint_id` |
+| `sso.*` | `connection_id` |
+| `billing.budget_threshold_reached` | `period_start` |
+| `billing.runaway_detected` | `incident_id` |
+
+Every other event counts as its own resource, so two events about the same
+contact can arrive at the same time.
+
+## Event envelope, sequence numbers, and deduplication
+
+Every event uses the same JSON envelope:
+
+```json
+{
+  "id": "01960a1b-7c4d-7000-8000-000000000001",
+  "type": "email.delivered",
+  "created_at": "2026-12-21T10:15:30.000Z",
+  "sequence": 42,
+  "data": {
+    "created_at": "2026-12-21T10:15:28.000Z",
+    "email_id": "01960a1b-1111-7000-8000-000000000000",
+    "from": "Acme <hello@yourdomain.com>",
+    "to": ["someone@example.com"],
+    "subject": "Your receipt from Acme",
+    "message_id": "<0107019000000000@eu-central-1.amazonses.com>",
+    "tags": { "category": "receipt" }
+  }
+}
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` (UUID) | Stable delivery ID. Stays the same across every retry and resend. |
+| `type` | `string` | Event name from `GET /webhook-event-types`. |
+| `created_at` | `string` | ISO 8601 timestamp of when the event occurred. |
+| `sequence` | `integer` | Monotonically increasing per-endpoint stream number, starting at `1`. |
+| `data` | `object` | Event-specific payload matching the schema in `GET /webhook-event-types`. |
+
+### Deduplicating and reordering events
+
+Because delivery is at-least-once and different resources arrive in parallel (and
+failed deliveries are retried alongside newer traffic), design your receiver to
+handle duplicates and out-of-order arrivals:
+
+1. **Deduplicate on `id`.** Store each processed event's `id` and ignore
+   repeats. For single-event deliveries, `id` is also sent in the `webhook-id`
+   and `svix-id` headers. For batched deliveries, deduplicate on each event's `id` inside the
+   array.
+2. **Reorder or drop stale updates with `sequence` and `created_at`.** Each
+   endpoint assigns `sequence` in order (`1, 2, 3, ...`) as events enter its
+   stream, and `created_at` records when the event occurred. Track the highest
+   `sequence` (or latest `created_at`) applied for a resource such as `email_id`
+   so a late retry cannot overwrite a newer state.
+
+### Request headers and signing
+
+Every HTTP delivery follows the Standard Webhooks format. The signing headers are
+sent under two names with the same values, so a receiver built for Standard
+Webhooks or for Svix works without changes:
+
+| Header | Description |
+| --- | --- |
+| `content-type` | Always `application/json`. |
+| `user-agent` | Always `i10-webhooks/1`. |
+| `webhook-id`, `svix-id` | The event's `id` for single-event deliveries, or the batch ID for batched deliveries. |
+| `webhook-timestamp`, `svix-timestamp` | Unix timestamp in seconds when the attempt was signed. |
+| `webhook-signature`, `svix-signature` | Space-delimited signatures over `<webhook-id>.<webhook-timestamp>.<rawBody>`. |
+
+i10 signs with `hmac_sha256` (`v1,<base64>`, using the decoded bytes of your
+`whsec_` secret) by default, or `ed25519` (`v1a,<base64>`, verified with the
+endpoint's `whpk_` `public_key`). Verify signatures against the raw request body
+and reject timestamps more than 5 minutes (300 seconds) from the current time.
+
+When you rotate a secret (`POST /webhooks/{id}/signing-secret/rotate`), the
+previous one keeps signing for 24 hours unless you choose otherwise. Until it
+ends, the signature header carries one entry per live key. Accept the request if
+any entry matches.
+
+## Batched delivery
+
+HTTP endpoints can opt in to batched delivery to receive multiple events in one
+`POST` request. Batching is only available for `http` endpoints (not `polling`
+or `sqs`).
+
+Enable it when you create a webhook (`POST /webhooks`) or update one
+(`PATCH /webhooks/{id}`):
+
+```json
+{
+  "endpoint": "https://receiver.yourdomain.com/webhooks",
+  "events": ["email.sent", "email.delivered", "email.bounced"],
+  "batching": true,
+  "batch_size": 100
+}
+```
+
+- `batching`: Set to `true` to opt in. Defaults to `false`.
+- `batch_size`: Maximum events per request, from `1` to `100`. Omit or pass
+  `null` to use the default of `100`. A batch is also capped at 96 KB per chunk,
+  so large payloads may be split into smaller batches.
+- **Request shape:** The body is a JSON array of event envelopes:
+
+```json
+[
+  {
+    "id": "01960a1b-7c4d-7000-8000-000000000001",
+    "type": "email.sent",
+    "created_at": "2026-12-21T10:15:28.000Z",
+    "sequence": 41,
+    "data": { "...": "..." }
+  },
+  {
+    "id": "01960a1b-7c4d-7000-8000-000000000002",
+    "type": "email.delivered",
+    "created_at": "2026-12-21T10:15:30.000Z",
+    "sequence": 42,
+    "data": { "...": "..." }
+  }
+]
+```
+
+- **Signing and headers:** `webhook-id` carries a UUID generated for the batch,
+  and `webhook-signature` signs `<batch-id>.<webhook-timestamp>.<rawBody>` over
+  the entire JSON array.
+- **Retries and rate limits:** Once assembled, a batch is frozen with its batch
+  ID. If the `POST` fails, i10 retries the same frozen batch under the same
+  `webhook-id`. Each batched `POST` counts as one unit against the endpoint's
+  concurrency window and `rate_limit`.
+
+<Note>
+  Batching and transformations cannot be enabled at the same time. Trying to
+  turn both on returns `422` (`validation_error`).
+</Note>
+
+## Transformations
+
+An HTTP endpoint can define a JavaScript or TypeScript transformation function
+that reshapes each webhook before i10 signs and sends it. Transformations are
+only available on `http` endpoints and cannot be enabled together with
+`batching`.
+
+Configure `transformation` with `code` (up to 64 KB) and `enabled` (setting
+`enabled: false` keeps your code saved without running it):
+
+```ts
+export default function handler(webhook) {
+  webhook.payload = {
+    event: webhook.payload.type,
+    email_id: webhook.payload.data.email_id,
+    occurred_at: webhook.payload.created_at,
+  }
+  return webhook
+}
+```
+
+The function receives `{ payload, method, url, headers }` where `payload` is the
+full event envelope and `method` is `"POST"`. It runs in an isolated sandbox
+with no network access, no imports, and a 50 ms CPU limit.
+
+### Validation on preview and delivery
+
+i10 runs the same sandbox and validation checks when you test a transformation
+(`POST /webhooks/{id}/transformation/test`), when you save it, and on
+every live delivery:
+
+- **Return shape:** Must return a webhook object (or `undefined`, in which case
+  the mutated input object is used).
+- **Method:** Must be `POST`, `PUT`, or `PATCH` (defaults to `POST`).
+- **URL:** May change the path and query string, never the origin. Credentials
+  are refused and URL fragments are stripped.
+- **Headers:** Must map valid header names to strings (at most 20 custom
+  headers, 1,024 characters per value, no line breaks). Reserved headers
+  (`webhook-*`, `svix-*`, `content-type`, `content-length`, `content-encoding`,
+  `user-agent`, `host`, and other transport headers) cannot be overridden.
+- **Body size:** `payload` must serialize to JSON and be at most 256 KB.
+
+When a transformation succeeds on delivery, i10 saves the transformed request
+for that delivery ID and signs the transformed bytes after running the function.
+Retries send the same transformed bytes.
+
+If a transformation throws, exceeds the 50 ms CPU limit, or fails validation at
+delivery time, **i10 sends nothing to your endpoint**. The attempt is recorded
+as failed with `error_kind: "transform"` and follows the endpoint's retry
+schedule. If the sandbox itself is unavailable on i10's side, the delivery waits
+and is tried again later; that delay does not count as an attempt and does not
+affect the endpoint's health.
+
+Attempt logs show the names of your custom headers, including headers your
+transformation adds, but never their values.
+
+## Retries, circuit breaker, and auto-disable
+
+### Timeouts and retry schedule
+
+Each HTTP attempt times out after **10 seconds**. Only the first 20,000
+characters of your response body are stored in attempt logs.
+
+Failed deliveries are retried on a schedule fixed by your workspace's plan at
+the time the delivery is created:
+
+| Plan | Attempts (including first) | Retry delays after each failure | Total window | Auto-disable after no success for |
+| --- | --- | --- | --- | --- |
+| Free | 6 | 5s, 1m, 10m, 30m, 1h | ~1h 45m | 2 days |
+| Pro | 8 | 5s, 5m, 30m, 2h, 5h, 10h, 10h | ~28h | 5 days |
+| Scale | 11 | 5s, 5m, 30m, 2h, 5h, 10h, 10h, 12h, 12h, 12h | ~3 days | 5 days |
+| Enterprise | 11 | 5s, 5m, 30m, 2h, 5h, 10h, 10h, 12h, 12h, 12h | ~3 days | 7 days |
+
+Three rules modify individual retry delays:
+
+- **Jitter:** Each scheduled delay has +/-20% jitter so retries do not arrive in
+  lockstep.
+- **Overload penalty:** A `429` response or a timeout waits at least **60
+  seconds** before retrying. Jitter never shortens this floor.
+- **`Retry-After`:** A valid `Retry-After` header (seconds or HTTP-date) is
+  honored up to a **1-hour** cap. It also pauses dispatches to the endpoint
+  until that time (up to the same 1-hour cap).
+
+Sending a delivery again yourself makes a single attempt with no automatic
+retries, and does not change the endpoint's health. You can resend one delivery (`POST /webhook-deliveries/{id}/resend`),
+replay one event (`POST /webhooks/{id}/events/{event_id}/replay`), or replay a
+window of time with `replay`, `recover` or `replay-missing` under
+`/webhooks/{id}`.
+
+### Circuit breaker
+
+Each endpoint has a timeout circuit breaker:
+
+- Timeout waves are counted at most once per dispatched wave, and any HTTP
+  response resets the consecutive timeout counter.
+- After **3 consecutive timeout waves**, the breaker opens for **30 seconds**.
+- Each further consecutive timeout doubles the cooldown up to **10 minutes**.
+- When the cooldown expires, the endpoint enters **half-open** mode and sends a
+  single probe request. A clean `2xx` probe closes the breaker and ramps
+  concurrency back up from slow start.
+
+### Health states and auto-disable
+
+Each endpoint tracks a `health` state: `healthy`, `failing`, or `disabled`.
+Changes are recorded in `GET /webhook-health-events`, emailed to the workspace
+owner, and emitted as `webhook_endpoint.failing`, `webhook_endpoint.disabled`,
+and `webhook_endpoint.recovered` events (to other endpoints subscribed to them).
+
+- **Failing:** An endpoint moves to `failing` after **15 minutes** with no
+  successful delivery (or for a polling endpoint, 15 minutes with unpolled
+  events waiting and no poll). Retries continue.
+- **Auto-disable on prolonged failure:** If nothing succeeds for your plan's
+  stretch (**2 days** on Free, **5 days** on Pro and Scale, **7 days** on
+  Enterprise), i10 switches the endpoint off and clears its pending work.
+- **Immediate auto-disable on `410 Gone`:** Returning HTTP `410` disables the
+  endpoint immediately and clears pending work, even if other requests in the
+  same wave returned `2xx`. Late in-flight responses never re-enable a
+  `410`-disabled endpoint.
+- **Resuming:** Send `PATCH /webhooks/{id}` with `status: "enabled"`. This clears
+  `disabled_reason` and places the endpoint in `failing`. The next successful
+  delivery moves it back to `healthy` and emits `webhook_endpoint.recovered`.
+  Events from the time it was off are not sent on their own. Use
+  `POST /webhooks/{id}/replay-missing` to get them.
