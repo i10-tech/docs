@@ -95,6 +95,10 @@
         "label": "Website"
       },
       {
+        "href": "https://status.i10.tech/",
+        "label": "Status"
+      },
+      {
         "href": "https://i10.tech/contact",
         "label": "Contact"
       }
