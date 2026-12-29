@@ -60,8 +60,10 @@ is connected to your workspace, the directory decides who has an account instead
   <Tab title="OIDC (recommended)">
     <Steps>
       <Step title="Create the app">
-        In the Okta Admin Console, open **Applications**, then choose **Create App
-        Integration**. Choose **OIDC - OpenID Connect**, then **Web Application**.
+        In the Okta Admin Console, open **Applications and Resources >
+        Applications**, then choose **Create App Integration**. If Okta asks for an
+        experience, choose **Classic experience**. Choose **OIDC - OpenID Connect**,
+        then **Web Application**.
       </Step>
       <Step title="Add the redirect URI">
         Name the app `i10` and keep **Authorization Code** selected. Paste the
@@ -84,13 +86,20 @@ is connected to your workspace, the directory decides who has an account instead
   <Tab title="SAML">
     <Steps>
       <Step title="Create the app">
-        In the Okta Admin Console, open **Applications**, then choose **Create App
-        Integration**. Choose **SAML 2.0** and name the app `i10`.
+        In the Okta Admin Console, open **Applications and Resources >
+        Applications**, then choose **Create App Integration**. If Okta asks for an
+        experience, choose **Classic experience**. Choose **SAML 2.0** and name the
+        app `i10`.
       </Step>
       <Step title="Enter the SAML settings">
         Paste the **Single sign-on URL** and the **Audience URI (SP Entity ID)**
         from the i10 console. Keep **Use this for Recipient URL and Destination
         URL** selected, and set **Name ID format** to **Persistent**.
+      </Step>
+      <Step title="Let i10 ask for a fresh sign-in">
+        Choose **Show Advanced Settings** and set **Honor Force Authentication** to
+        **Yes**. i10 asks people to sign in again before sensitive changes, and Okta
+        ignores that request without this setting.
       </Step>
       <Step title="Add the attribute statements">
         | Name | Value |
@@ -98,6 +107,9 @@ is connected to your workspace, the directory decides who has an account instead
         | `email` | `user.email` |
         | `firstName` | `user.firstName` |
         | `lastName` | `user.lastName` |
+
+        To use **Require MFA at your provider** in i10 later, also add `amr` with the
+        value `session.amr`. It tells i10 how the person signed in.
       </Step>
       <Step title="Assign people">
         Under **Assignments**, assign the people who can use i10.
@@ -110,11 +122,6 @@ is connected to your workspace, the directory decides who has an account instead
         ```text
         https://your-org.okta.com/app/exk.../sso/saml/metadata
         ```
-      </Step>
-      <Step title="Let i10 ask for a fresh sign-in">
-        Set **Honor Force Authentication** to **Yes** in the Okta app. i10 asks
-        people to sign in again before sensitive changes, and Okta ignores that
-        request without this setting.
       </Step>
     </Steps>
   </Tab>
@@ -244,7 +251,8 @@ Open the connection and set **How people sign in**:
 | **Required for everyone** | Every member, whatever their address |
 
 Only an owner can require SSO, and a test sign-in must have passed in the last 24
-hours.
+hours. Test again if you changed how people sign in after the test, for example by
+adding a domain.
 
 Owners and admins whose i10 account does not sign in through Okta can still get
 in with a passkey, so an Okta outage does not lock everyone out. If you are such
