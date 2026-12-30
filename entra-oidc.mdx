@@ -1,0 +1,129 @@
+---
+title: Microsoft Entra ID (OIDC)
+description: Set up Microsoft Entra ID single sign-on with OpenID Connect, including front-channel logout.
+---
+
+Connect Microsoft Entra ID to i10 using OpenID Connect (OIDC) so workspace
+members sign in with their Microsoft work accounts.
+
+## Prerequisites
+
+- A verified custom domain in Microsoft Entra ID and in i10. Domains under
+  `onmicrosoft.com` are owned by Microsoft and cannot be verified in i10.
+- Permission to create an app registration and assign users in the Microsoft
+  Entra admin center.
+
+## Set up Entra ID OIDC
+
+<Steps>
+  <Step title="Register the app in Entra">
+    In the Microsoft Entra admin center, open **App registrations**, then choose
+    **New registration**. Choose a **single-tenant** application and register
+    i10.
+  </Step>
+  <Step title="Add the Web redirect URI">
+    Open **Authentication** for the app registration, add a **Web** platform,
+    and paste the redirect URI shown in the i10 console:
+
+    ```text
+    https://auth.i10.tech/sso/callback
+    ```
+  </Step>
+  <Step title="Add the front-channel logout URL">
+    On the same **Authentication** page, paste your connection's front-channel
+    logout URL into **Front-channel logout URL**:
+
+    ```text
+    https://api.i10.tech/sso/frontchannel-logout/<connection-id>
+    ```
+
+    Replace `<connection-id>` with the connection UUID shown in your i10 SSO
+    settings (the console provides the full URL ready to copy).
+  </Step>
+  <Step title="Configure optional ID token claims">
+    Open **Token configuration** and add optional **ID** token claims:
+
+    - **Required:** `email` and `xms_edov` (email domain owner verified).
+      Without both claims, i10 cannot verify addresses or sign users in.
+    - **For front-channel logout:** `sid`, so i10 can bind each sign-in to its
+      Entra session ID.
+    - **Optional:** `given_name` and `family_name` for display names, `groups`
+      for group rules (Entra emits group object IDs), and `auth_time` if you use
+      step-up re-verification.
+  </Step>
+  <Step title="Create a client secret">
+    Open **Certificates & secrets** and create a client secret. Copy the secret
+    **Value** (i10 authenticates to Entra with a client secret; certificate
+    credentials are not supported for Entra OIDC).
+  </Step>
+  <Step title="Grant consent and assign users">
+    Grant admin consent for the `openid`, `email`, and `profile` permissions,
+    then assign who can sign in to i10 under **Enterprise applications**.
+  </Step>
+  <Step title="Enter the Entra values in i10">
+    In the i10 console, enter your **Directory (tenant) ID**, **Application
+    (client) ID**, and client secret value. The resulting issuer must be your
+    tenant-specific v2.0 issuer (with a lowercase GUID):
+
+    ```text
+    https://login.microsoftonline.com/<tenant-id>/v2.0
+    ```
+
+    The shared `common`, `organizations`, and `consumers` issuers are refused.
+  </Step>
+</Steps>
+
+## Front-channel logout
+
+Microsoft Entra ID does not support OIDC back-channel logout, so it notifies
+i10 of a sign-out using OIDC front-channel logout.
+
+### Front-channel logout URL
+
+Paste this URL into **Front-channel logout URL** under **Authentication** on
+your Entra app registration:
+
+```text
+https://api.i10.tech/sso/frontchannel-logout/<connection-id>
+```
+
+When a user signs out of Microsoft, Entra loads that URL in a hidden iframe in
+the user's browser with `iss` and `sid` query parameters:
+
+```text
+GET https://api.i10.tech/sso/frontchannel-logout/<connection-id>?iss=<issuer>&sid=<session-id>
+```
+
+i10 requires both `iss` and `sid` on the request:
+
+- Front-channel logout requests are not signed, so i10 never performs a
+  user-wide logout without a session ID.
+- The connection must be `active`, and `iss` must match the connection's
+  configured issuer URL exactly.
+- `sid` must match the Entra session ID recorded from the ID token when the user
+  signed in.
+- Every request (whether or not it matched a session) returns an empty `200`
+  response with `Cache-Control: no-store`, so callers cannot probe for valid
+  connection or session IDs.
+
+### What signing out at Microsoft ends in i10
+
+When i10 receives a valid front-channel logout request matching an active
+session:
+
+- **Web sessions:** i10 ends only the i10 sessions bound to that exact `sid` on
+  that connection. Sessions on other connections or workspaces are not affected.
+- **Mail devices (managed accounts only):** If the user is a **managed account**
+  of that workspace (required SSO), i10 also ends the mail device codes on their
+  phones and computers. Their mail password is checked again at the next mail
+  sign-in.
+- **Unmanaged accounts (optional SSO):** Under optional SSO, members keep their
+  own password, passkey, and MFA. Signing out at Microsoft ends their
+  SSO-bound web session, but does **not** end their mail devices.
+
+<Note>
+  Front-channel logout runs through a hidden iframe in the user's browser. It
+  cannot fire if the browser is closed or if an administrator disables a user in
+  Entra without a browser sign-out. Configure SSO session limits as a backstop,
+  and use SCIM provisioning to revoke access when offboarding people.
+</Note>
