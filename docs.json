@@ -30,6 +30,12 @@
               "gmail-spam-rate",
               "mailbox-sending-limits"
             ]
+          },
+          {
+            "group": "Single sign-on",
+            "pages": [
+              "okta"
+            ]
           }
         ]
       },
