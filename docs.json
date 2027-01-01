@@ -31,6 +31,12 @@
               "gmail-spam-rate",
               "mailbox-sending-limits"
             ]
+          },
+          {
+            "group": "Single sign-on",
+            "pages": [
+              "okta"
+            ]
           }
         ]
       },
@@ -94,6 +100,10 @@
       {
         "href": "https://i10.tech",
         "label": "Website"
+      },
+      {
+        "href": "https://status.i10.tech/",
+        "label": "Status"
       },
       {
         "href": "https://i10.tech/contact",
