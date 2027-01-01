@@ -1,0 +1,248 @@
+---
+title: Connect an AI assistant
+description: Connect Claude, ChatGPT, Claude Code, Codex, Cursor or VS Code to your i10 workspace over MCP.
+---
+
+The i10 MCP server lets an AI assistant inspect your emails, manage domains and
+templates, and send mail from your workspace. Point your client at
+`https://mcp.i10.tech/mcp`, sign in once, and choose how much it may do.
+
+## Connect your assistant
+
+<Tabs>
+  <Tab title="Claude Code">
+    Add the server from your terminal:
+
+    ```bash
+    claude mcp add --transport http i10 https://mcp.i10.tech/mcp
+    ```
+
+    Then run `/mcp` once to sign in and choose a workspace and access level.
+  </Tab>
+
+  <Tab title="Codex">
+    Add the server from your terminal:
+
+    ```bash
+    codex mcp add i10 --url https://mcp.i10.tech/mcp
+    ```
+
+    Sign in when Codex asks, or run `codex mcp login i10`. The CLI, the desktop
+    app and the editor extension share this setup.
+  </Tab>
+
+  <Tab title="Cursor">
+    Add `.cursor/mcp.json` to your project:
+
+    ```json
+    {
+      "mcpServers": {
+        "i10": {
+          "url": "https://mcp.i10.tech/mcp",
+          "headers": {
+            "Authorization": "Bearer ${env:I10_API_KEY}"
+          }
+        }
+      }
+    }
+    ```
+
+    Cursor connects with an i10 API key from `I10_API_KEY` in your environment.
+    See [Using an API key instead](#using-an-api-key-instead) for what that
+    changes.
+  </Tab>
+
+  <Tab title="VS Code">
+    Add `.mcp.json` to your workspace:
+
+    ```json
+    {
+      "mcpServers": {
+        "i10": {
+          "type": "http",
+          "url": "https://mcp.i10.tech/mcp"
+        }
+      }
+    }
+    ```
+
+    Sign in when VS Code asks. Everyone who opens the project signs in with
+    their own account.
+  </Tab>
+
+  <Tab title="Claude">
+    1. In Claude, open **Connectors**, choose **Add**, then **Add custom connector**.
+    2. Paste `https://mcp.i10.tech/mcp`.
+    3. Sign in and choose a workspace and access level.
+  </Tab>
+
+  <Tab title="ChatGPT">
+    1. In ChatGPT, open **Plugins**, press the plus button, choose **Add custom MCP server**, and enter `https://mcp.i10.tech/mcp`.
+    2. Sign in and choose a workspace and access level.
+    3. Type `@` and pick **i10** to bring it into a conversation.
+  </Tab>
+</Tabs>
+
+Any other MCP client can connect to `https://mcp.i10.tech/mcp` with sign-in, or
+with an i10 API key in `Authorization: Bearer <key>`.
+
+## What you can ask
+
+Try questions like:
+
+- "Why did the receipt to someone@example.com bounce?"
+- "Which emails bounced this week, and why?"
+- "Create a draft password reset template I can review in the dashboard."
+- "Add acme.com as a sending domain and show me the DNS records to publish."
+- "Which contacts are on the suppression list because of a complaint?"
+
+Once connected, your assistant shows the full list of available tools. They
+cover sent emails and delivery metrics, domains and DNS checks, templates,
+contacts, segments and topics, broadcasts, webhooks and deliveries,
+suppressions, API logs, usage and, when you allow it, received emails and
+inboxes, read only.
+
+Connected apps never get access to API keys, billing, connected apps
+themselves, inbox changes, webhooks for received emails, replaying old webhook
+events, or full API log and webhook event bodies.
+
+## Access levels
+
+When you sign in, you choose one workspace and one of three access levels. New
+connections start at **Read**.
+
+| Level | What the app may do |
+| --- | --- |
+| **Read** | See the emails you sent, and your domains, templates, contacts, broadcasts, webhooks, suppressions, logs and usage. Changes nothing. |
+| **Read and change** | Also add, change and delete domains, templates, contacts, segments, topics, broadcasts (as drafts), suppressions and webhooks. Cannot send email. |
+| **Read, change and send email** | Also send email from your verified domains, send batches, send broadcasts and reschedule scheduled emails. |
+
+Each workspace, person and app has one live connection. Connecting the same app
+again replaces its access level and received-email setting across all your
+devices.
+
+## Reading received emails
+
+On the sign-in screen, **Also read emails sent to you** is off by default.
+Turning it on adds tools for received emails and inboxes, read only.
+
+Anyone outside your workspace can email you, and an incoming message can hold
+text trying to instruct an assistant to send data out. Because of that, turning
+this option on requires your confirmation before every action that could send
+or share data outside your workspace:
+
+- Sending a single email, sending a batch, rescheduling a scheduled email, or
+  sending or editing a broadcast
+- Creating or updating a webhook, creating a public link to an email, or
+  publishing a template
+- Adding or claiming a domain
+- Adding or updating contacts, adding a contact to a segment, or changing
+  contacts' topics or workspace topics
+
+i10 enforces this on every call. Without your approval on that exact call, the
+request is refused.
+
+<Note>
+  This protects against instructions hidden in received emails. It cannot stop
+  an app that answers confirmation prompts without showing them to you, or an
+  app that loads links or images from a message on its own.
+</Note>
+
+## Actions that always ask first
+
+Even without received-email access, and even with an API key, i10 asks
+you to confirm before running actions that delete data, send to many people,
+share content or change webhooks:
+
+- Sending a batch of emails, sending a broadcast, or editing a broadcast that
+  is already scheduled
+- Publishing a template or creating a public link to an email
+- Creating, updating or deleting a webhook, rotating or revoking its signing
+  secrets, or permanently emptying a delivery payload
+- Deleting a domain, template, contact, segment, topic or broadcast, or
+  removing a contact from a segment
+- Removing suppressions, since mail can be sent to those addresses again,
+  including people who complained
+
+Sending a single email does not ask on a normal connection with send access or
+with an API key. It only asks when the connection can also read received emails.
+
+When i10 asks, the prompt shows what is about to happen, including details such
+as the recipients, subject, domain name or segment name.
+
+### If your app cannot ask
+
+Some MCP clients cannot show confirmation prompts. When such an app tries an
+action that requires your approval, nothing happens and i10 returns a link to
+the right page in the dashboard so you can do it there instead.
+
+On a connection that reads received emails, an app that cannot ask can still
+read, and make internal changes that do not need confirmation, but cannot send
+or make changes that could share data out.
+
+## Manage and disconnect apps
+
+Open **Connected apps** under **Developers** in the dashboard to see connected
+apps for your workspace. Each row shows the app, its access level (and whether
+it reads received emails), who connected it, when it was connected and when it
+was last used.
+
+- Workspace members see and can disconnect their own apps.
+- Owners and admins see and can disconnect everyone's apps.
+
+Choose **Disconnect** to stop an app at once. Webhooks the app created stay.
+You can connect the app again later from the app.
+
+A connection also stops on its next call if the person who connected it leaves
+the workspace, their account is suspended, or the workspace later requires
+single sign-on and the app was connected without it.
+
+## Using an API key instead
+
+Clients that do not support sign-in, such as Cursor, connect with an i10 API
+key in `Authorization: Bearer <key>`.
+
+Connecting with a key differs from signing in:
+
+- **Access follows the key.** An unrestricted live key can read, change and
+  send. Send-only and domain-restricted keys keep their restrictions. A
+  [test key](/api-reference/introduction#test-mode) can send simulated emails,
+  read test emails and list or read domains without sending real mail.
+- **No received-email tools.** API keys do not receive tools for received
+  emails or inboxes over MCP, because key-based connections send single emails
+  without asking.
+- **Confirmation still applies.** Actions that always ask first still prompt
+  you to confirm, or return a dashboard link if the client cannot ask.
+- **Revoke in API keys.** Create a dedicated key for your assistant under
+  **API keys** in the dashboard so you can delete or rotate it without touching
+  your application's keys.
+
+## Limits
+
+| Limit | Applies to |
+| --- | --- |
+| **300 requests a minute** | Each connected app or API key |
+| **60 requests a minute** | Requests without a valid sign-in, per IP address |
+
+Over either limit, the server answers with HTTP `429` (`Too many requests. Try
+again shortly.`) and `Retry-After: 60`. Your workspace's normal API and sending
+limits still apply to every tool call.
+
+## If it does not connect
+
+| Message | What to do |
+| --- | --- |
+| `This app asked for something else than i10's tools, so it would not work. Check the address you gave it.` | Check that the server URL is `https://mcp.i10.tech/mcp` with no typo or extra path. |
+| `You have no workspace yet` | Create a workspace in the dashboard first, then start again from the app. |
+| `This workspace requires single sign-on. Sign in with it first.` | Sign in with your workspace's single sign-on, then approve the connection. |
+| `This workspace requires single sign-on. Connect the app again after signing in with it.` | Your workspace started requiring single sign-on after you connected. Sign in with single sign-on and connect the app again. |
+| `This workspace asks owners and admins for a passkey. Add one to your account first.` | Add a passkey in your account security settings in the dashboard, then try again. |
+| `This workspace requires a second factor. Add one to your account first.` | Add a second factor in your account security settings in the dashboard, then try again. |
+| `This workspace only allows access from its approved networks.` | Your workspace restricts API access by IP address. For hosted apps like Claude or ChatGPT, requests come from the app provider's servers rather than your own network. |
+| `This connection was closed. Connect the app again.` | The app was disconnected. Start the sign-in flow again from the app. |
+| `This access token is not valid. Connect the app again.` | The sign-in expired or was rejected. Start the sign-in flow again from the app. |
+| `This app is connected without the right to send email. Connect it again to change that.` | You chose **Read** or **Read and change** when connecting. Connect the app again and choose **Read, change and send email**. |
+| `This app is connected without the right to change anything. Connect it again to change that.` | You chose **Read** when connecting. Connect the app again and choose **Read and change** or **Read, change and send email**. |
+| `Nothing was done. This needs a yes from a person, and this app cannot ask for one. It can be done in the dashboard: ...` | Your client cannot show confirmation prompts. Open the dashboard link to complete the action. |
+| `Could not check this app's access right now. Try again shortly.` | A temporary check failed, or an earlier disconnect is still finishing. Wait a few seconds and try again. |
+| `Too many requests. Try again shortly.` | You hit the per-minute request limit. Wait a minute and try again. |

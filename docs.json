@@ -25,6 +25,7 @@
             "pages": [
               "index",
               "quickstart",
+              "mcp",
               "dns",
               "migrating",
               "gmail-spam-rate",
