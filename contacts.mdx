@@ -1,0 +1,212 @@
+---
+title: Contacts, segments, topics and imports
+description: Store contacts with custom properties, group them into segments, manage topic preferences, and import CSV files.
+---
+
+Contacts belong to your whole workspace. You can organize them into segments,
+record custom properties, track opt-in preferences with topics, and upload
+existing lists from a CSV file.
+
+All contact, segment, topic, property and import endpoints require an
+unrestricted `full_access` live API key. Domain-restricted keys return `403`
+with `name: "restricted_api_key"`, send-only keys return `401` with
+`name: "restricted_api_key"`, and test keys return `403` with
+`name: "test_key_not_allowed"`.
+
+## Contacts
+
+A contact is identified by its UUID or its email address (case-insensitive).
+
+- `POST /contacts` creates a contact or updates the existing one with that email
+  address. Creating or re-adding an existing contact **never re-subscribes**
+  someone who already unsubscribed globally or opted out of a topic.
+- `PATCH /contacts/{id}` updates a contact, including setting `unsubscribed`
+  back to `false`. Set a custom property to `null` to clear it; leave it out to
+  keep its current value. Changing `email` to one already used by another
+  contact returns `409` with `name: "validation_error"`.
+- `GET /contacts/{id}` and `DELETE /contacts/{id}` accept either a UUID or an
+  email address.
+
+### Custom properties
+
+Declare a property before setting it on a contact:
+
+- `key`: 1 to 50 letters, digits and underscores (`[A-Za-z0-9_]`). Cannot be
+  `first_name`, `last_name`, `email`, `unsubscribed`, `created_at` or
+  `updated_at`.
+- `type`: `string`, `number` or `boolean`. String values may be up to 2,000
+  characters.
+- `fallback_value`: optional value matching `type`, used in broadcast
+  personalization when a contact has no value for that property.
+
+Creating a property with a key that already exists returns `409` with
+`name: "validation_error"`. Passing an undeclared property or a value of the
+wrong type on a contact returns `422` with `name: "validation_error"`.
+
+## Segments
+
+Segments are static groups of contacts that broadcasts target. You add contacts
+to a segment when creating or importing them, or with
+`POST /contacts/{id}/segments/{segment_id}`.
+
+- A contact can be added to up to 100 segments in one `POST /contacts` or import
+  request.
+- Deleting a segment removes the grouping and keeps its contacts.
+- Passing `filter` on `POST /segments` is refused with `422`: add contacts to a
+  segment directly.
+- The legacy `/audiences` endpoints are aliases for `/segments`.
+
+## Topics
+
+Topics represent categories of mail such as product updates or weekly digests.
+
+- `name`: 1 to 50 characters. `description`: up to 200 characters.
+- `default_subscription`: `opt_in` or `opt_out`. It answers for contacts who
+  have not made a choice yet, and **cannot be changed after creation**.
+- `visibility`: `public` or `private` (defaults to `private`). Only `public`
+  topics appear on the unsubscribe preference page.
+
+Update a contact's choices with `PATCH /contacts/{id}/topics` (1 to 100 entries
+per call). `GET /contacts/{id}/topics` returns every topic with the contact's
+own choice or the topic's default.
+
+You can also pass `topic_id` on `POST /emails` to honor topic preferences on
+transactional mail. If every recipient has opted out of that topic, the email is
+marked `failed`.
+
+## Importing contacts from CSV
+
+`POST /contacts/imports` accepts a `multipart/form-data` upload and processes
+the file in the background.
+
+| Field | Required | Details |
+| --- | --- | --- |
+| `file` | Yes | UTF-8 CSV with a header row, up to 50 MB (about 700,000 contacts). |
+| `column_map` | No | JSON mapping CSV headers to `email`, `first_name`, `last_name`, `unsubscribed` and `properties`. When omitted, common header names like `email`, `first_name`, `last_name` and `unsubscribed` are matched automatically. |
+| `on_conflict` | No | `upsert` (default) updates existing contacts; `skip` leaves them untouched. |
+| `segments` | No | JSON array of up to 100 `{ "id": "..." }` objects. |
+| `topics` | No | JSON array of up to 100 `{ "id": "...", "subscription": "opt_in" \| "opt_out" }` objects. |
+
+- New properties named in `column_map.properties` are declared automatically. If
+  a property already exists with a different `type`, the import is refused with
+  `422`.
+- Like `POST /contacts`, an import never re-subscribes someone who unsubscribed
+  or opted out of a topic.
+- Up to 5 imports may be uploading, queued or in progress per workspace at once; a
+  sixth returns `429` with `name: "rate_limit_exceeded"`.
+- Poll `GET /contacts/imports/{id}` to check `status` (`queued`, `in_progress`,
+  `completed` or `failed`) and `counts` (`total`, `created`, `updated`,
+  `skipped`, `failed`).
+
+## Complete example
+
+<CodeGroup>
+```ts Node
+import { I10 } from "@i10/node"
+
+const i10 = new I10(process.env.I10_API_KEY)
+
+const { data: segment, error: segmentError } = await i10.segments.create({
+  name: "Product launch",
+})
+if (segmentError) throw new Error(`${segmentError.name}: ${segmentError.message}`)
+
+const { data: topic, error: topicError } = await i10.topics.create({
+  name: "Changelog",
+  defaultSubscription: "opt_in",
+  visibility: "public",
+})
+if (topicError) throw new Error(`${topicError.name}: ${topicError.message}`)
+
+const { data: property, error: propertyError } =
+  await i10.contactProperties.create({
+    key: "plan",
+    type: "string",
+    fallbackValue: "free",
+  })
+if (propertyError && propertyError.statusCode !== 409) {
+  throw new Error(`${propertyError.name}: ${propertyError.message}`)
+}
+
+const { data: contact, error: contactError } = await i10.contacts.create({
+  email: "ada@example.com",
+  firstName: "Ada",
+  lastName: "Lovelace",
+  properties: { plan: "pro" },
+  segments: [{ id: segment.id }],
+  topics: [{ id: topic.id, subscription: "opt_in" }],
+})
+if (contactError) throw new Error(`${contactError.name}: ${contactError.message}`)
+
+const csv = "Email,First Name,Plan\ngrace@example.com,Grace,pro\n"
+const { data: job, error: importError } = await i10.contacts.imports.create({
+  file: new Blob([csv], { type: "text/csv" }),
+  columnMap: {
+    email: "Email",
+    firstName: "First Name",
+    properties: { plan: { column: "Plan", type: "string" } },
+  },
+  onConflict: "upsert",
+  segments: [{ id: segment.id }],
+  topics: [{ id: topic.id, subscription: "opt_in" }],
+})
+if (importError) throw new Error(`${importError.name}: ${importError.message}`)
+
+const { data: status } = await i10.contacts.imports.get(job.id)
+console.log({ contactId: contact.id, importStatus: status?.status })
+```
+
+```bash curl
+# 1. Create a segment
+SEGMENT_ID=$(curl -sS -X POST https://api.i10.tech/segments \
+  -H "Authorization: Bearer $I10_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Product launch"}' | jq -r '.id')
+
+# 2. Create a topic
+TOPIC_ID=$(curl -sS -X POST https://api.i10.tech/topics \
+  -H "Authorization: Bearer $I10_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Changelog","default_subscription":"opt_in","visibility":"public"}' | jq -r '.id')
+
+# 3. Declare a custom property
+curl -sS -X POST https://api.i10.tech/contact-properties \
+  -H "Authorization: Bearer $I10_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"key":"plan","type":"string","fallback_value":"free"}'
+
+# 4. Create a contact in the segment and topic
+curl -sS -X POST https://api.i10.tech/contacts \
+  -H "Authorization: Bearer $I10_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d "{
+    \"email\": \"ada@example.com\",
+    \"first_name\": \"Ada\",
+    \"last_name\": \"Lovelace\",
+    \"properties\": { \"plan\": \"pro\" },
+    \"segments\": [{ \"id\": \"$SEGMENT_ID\" }],
+    \"topics\": [{ \"id\": \"$TOPIC_ID\", \"subscription\": \"opt_in\" }]
+  }"
+
+# 5. Import a CSV into the same segment and topic
+printf 'Email,First Name,Plan\ngrace@example.com,Grace,pro\n' > contacts.csv
+IMPORT_ID=$(curl -sS -X POST https://api.i10.tech/contacts/imports \
+  -H "Authorization: Bearer $I10_API_KEY" \
+  -F "file=@contacts.csv;type=text/csv" \
+  -F 'column_map={"email":"Email","first_name":"First Name","properties":{"plan":{"column":"Plan","type":"string"}}}' \
+  -F "on_conflict=upsert" \
+  -F "segments=[{\"id\":\"$SEGMENT_ID\"}]" \
+  -F "topics=[{\"id\":\"$TOPIC_ID\",\"subscription\":\"opt_in\"}]" | jq -r '.id')
+
+# 6. Check import progress
+curl -sS "https://api.i10.tech/contacts/imports/$IMPORT_ID" \
+  -H "Authorization: Bearer $I10_API_KEY"
+```
+</CodeGroup>
+
+## Webhooks
+
+Changes made through the API or dashboard emit `contact.created`,
+`contact.updated`, `contact.deleted`, `contact.topics.updated`, `topic.created`,
+`topic.updated` and `topic.deleted`. CSV imports do not emit `contact.*`
+webhooks.

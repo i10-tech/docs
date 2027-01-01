@@ -1,0 +1,151 @@
+---
+title: Broadcasts
+description: Send one personalized email to a segment, schedule or cancel delivery, and inspect recipient activity.
+---
+
+A broadcast sends one email to everyone in a [segment](/contacts#segments) who
+has not unsubscribed and, when you attach a [topic](/contacts#topics), who has
+not opted out of that topic.
+
+All broadcast endpoints require an unrestricted `full_access` live API key. The
+`from` address must use a verified sending domain when the broadcast is sent or
+scheduled.
+
+## Create, schedule and send
+
+`POST /broadcasts` creates a draft by default. Pass `send: true` to queue it
+right away, or add `scheduled_at` (an ISO 8601 timestamp or relative time such
+as `"in 2 hours"`) to schedule it. `scheduled_at` is only accepted when `send`
+is `true`.
+
+You can also create a draft first, edit it with `PATCH /broadcasts/{id}`, and
+trigger delivery later with `POST /broadcasts/{id}/send`.
+
+| Field | Notes |
+| --- | --- |
+| `segment_id` | Required (`audience_id` is accepted as an alias). |
+| `from` | Required. Must be on a verified domain when sent. |
+| `subject` | Required. Up to 2,000 characters. |
+| `html`, `text` | At least one is required before sending. Up to 5 MB each. When `text` is omitted, plain text is generated from `html`. |
+| `name` | Optional label, up to 255 characters. Defaults to `"Untitled"`. |
+| `preview_text` | Optional inbox preview line, up to 2,000 characters. |
+| `reply_to` | One address or an array of up to 50 addresses. |
+| `topic_id` | Optional topic UUID. Filters recipients to contacts opted in to that topic. |
+
+## Personalization and unsubscribe links
+
+`subject`, `preview_text`, `html` and `text` support triple-brace placeholders:
+
+- Contact fields: `{{{contact.first_name|there}}}`, `{{{contact.last_name}}}`,
+  `{{{contact.email}}}` (or `{{{FIRST_NAME}}}`, `{{{LAST_NAME}}}`,
+  `{{{EMAIL}}}`).
+- Custom properties: `{{{contact.<property_key>|fallback}}}`. An inline fallback
+  overrides the property's `fallback_value`.
+- Unsubscribe link: `{{{RESEND_UNSUBSCRIBE_URL}}}` or
+  `{{{I10_UNSUBSCRIBE_URL}}}`.
+
+Contact values are HTML-escaped inside `html`. A broadcast may contain at most
+1,000 placeholders.
+
+Every broadcast email automatically carries `List-Unsubscribe` and
+`List-Unsubscribe-Post: List-Unsubscribe=One-Click` headers pointing to a signed
+unsubscribe link for that recipient. Opening the link lets the contact
+unsubscribe or update their choices for `public` topics; `GET` requests never
+change state so link scanners do not unsubscribe recipients.
+
+## Lifecycle, editing and cancellation
+
+A broadcast moves through `draft`, `scheduled`, `queued` (while sending),
+`sent` and `canceled`:
+
+- **Update** (`PATCH /broadcasts/{id}`): any field can change while `draft` or
+  `scheduled`. Once `sent`, only `name` can change; changing anything else
+  returns `403` with `name: "validation_error"`.
+- **Delete** (`DELETE /broadcasts/{id}`): allowed only while `draft` or
+  `scheduled`. Deleting a scheduled broadcast prevents it from sending.
+- **Cancel** (`POST /broadcasts/{id}/cancel`): a `scheduled` broadcast returns
+  to `draft`; a `queued` broadcast stops sending and becomes `canceled` (emails
+  already handed off stay sent).
+- **Duplicate** (`POST /broadcasts/{id}/duplicate`): creates a new `draft` copy
+  of any broadcast.
+
+## Recipient activity and clicked links
+
+- `GET /broadcasts/{id}/recipients` lists recipients filtered by a required
+  `type`: `sent`, `delivered`, `opened`, `clicked`, `bounced`, `complained`,
+  `unsubscribed` or `suppressed`. You can also filter by partial `email` and,
+  when `type=bounced`, by `bounce_type` (`permanent`, `transient` or
+  `undetermined`).
+- `GET /broadcasts/{id}/clicked-links` lists clicked URLs with total `clicks`
+  and `unique_clicks`, most clicked first.
+
+## Complete example
+
+<CodeGroup>
+```ts Node
+import { I10 } from "@i10/node"
+
+const i10 = new I10(process.env.I10_API_KEY)
+
+const { data: created, error: createError } = await i10.broadcasts.create({
+  name: "December release notes",
+  segmentId: process.env.SEGMENT_ID!,
+  topicId: process.env.TOPIC_ID,
+  from: "News <news@yourdomain.com>",
+  subject: "Hi {{{contact.first_name|there}}}, what shipped this month",
+  previewText: "Faster search, CSV imports, and webhooks.",
+  html: `
+    <p>Hi {{{contact.first_name|there}}},</p>
+    <p>Here is what is new on your {{{contact.plan|free}}} plan.</p>
+    <p><a href="{{{RESEND_UNSUBSCRIBE_URL}}}">Unsubscribe</a></p>
+  `,
+})
+
+if (createError) {
+  throw new Error(`${createError.name}: ${createError.message}`)
+}
+
+const { error: sendError } = await i10.broadcasts.send(created.id, {
+  scheduledAt: "in 1 hour",
+})
+if (sendError) {
+  if (sendError.statusCode === 403) {
+    console.error("Verify your sending domain before sending:", sendError.message)
+  } else {
+    throw new Error(`${sendError.name}: ${sendError.message}`)
+  }
+}
+
+const { data: bounced } = await i10.broadcasts.recipients(created.id, {
+  type: "bounced",
+  bounceType: "permanent",
+})
+console.log({ broadcastId: created.id, permanentBounces: bounced?.data.length ?? 0 })
+```
+
+```bash curl
+# 1. Create a draft broadcast
+BROADCAST_ID=$(curl -sS -X POST https://api.i10.tech/broadcasts \
+  -H "Authorization: Bearer $I10_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d "{
+    \"name\": \"December release notes\",
+    \"segment_id\": \"$SEGMENT_ID\",
+    \"topic_id\": \"$TOPIC_ID\",
+    \"from\": \"News <news@yourdomain.com>\",
+    \"subject\": \"Hi {{{contact.first_name|there}}}, what shipped this month\",
+    \"preview_text\": \"Faster search, CSV imports, and webhooks.\",
+    \"html\": \"<p>Hi {{{contact.first_name|there}}},</p><p><a href=\\\"{{{RESEND_UNSUBSCRIBE_URL}}}\\\">Unsubscribe</a></p>\"
+  }" | jq -r '.id')
+
+# 2. Schedule it to send in one hour
+curl -sS -X POST "https://api.i10.tech/broadcasts/$BROADCAST_ID/send" \
+  -H "Authorization: Bearer $I10_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"scheduled_at":"in 1 hour"}'
+
+# 3. Inspect permanent bounces after delivery
+curl -sS "https://api.i10.tech/broadcasts/$BROADCAST_ID/recipients?type=bounced&bounce_type=permanent" \
+  -H "Authorization: Bearer $I10_API_KEY"
+```
+</CodeGroup>
