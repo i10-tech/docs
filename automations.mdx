@@ -1,0 +1,209 @@
+---
+title: Automations and events
+description: Define custom events, build multi-step automations, send events to trigger or wake runs, and manage run state.
+---
+
+Automations run a graph of steps for a contact when a custom event arrives.
+Events can both start new runs and wake runs paused on a `wait_for_event` step.
+The contacts are the ones described in [Contacts](/contacts).
+
+All event and automation endpoints require an unrestricted `full_access` live
+API key.
+
+## Events
+
+Define an event with `POST /events` if you want i10 to validate its payload
+against a schema, or send events directly with `POST /events/send`.
+
+- `name`: 1 to 255 characters. Names cannot start with `resend:`.
+- `schema` (optional): up to 100 fields, each typed as `string`, `number`,
+  `boolean` or `date`. When a schema is set, `POST /events/send` rejects
+  mismatched payloads with `422`.
+- Retrieve, update or delete an event by its UUID or its name.
+
+`POST /events/send` returns `202` and accepts:
+
+- `event`: the event name.
+- Either `contact_id` or `email` (never both). If you pass `email` for an
+  address that is not a contact yet and an enabled automation listens for that
+  event, i10 creates the contact automatically and emits `contact.created`. An
+  unknown `contact_id` returns `404`.
+- `payload` (optional): JSON object up to 10,000 bytes.
+- `Idempotency-Key` header (optional): deduplicates retries for 24 hours and
+  answers with `Idempotent-Replayed: true` or `false`.
+
+## Steps and connections
+
+An automation has a list of `steps` (up to 100) and `connections` linking step
+keys (`default`, `condition_met`, `condition_not_met`, `timeout` or
+`event_received`). Together, `steps` and `connections` may be up to 128 KB.
+
+| Step type | Config | Notes |
+| --- | --- | --- |
+| `trigger` | `event_name` | Entry point of the automation. |
+| `delay` | `duration` | Natural language (`"30 minutes"`, `"1 day 12 hours"`), from 1 second to 30 days. |
+| `wait_for_event` | `event_name`, optional `timeout`, optional `filter_rule` | Pauses until the event arrives for that contact or `timeout` (1 second to 30 days) expires. |
+| `condition` | Rule object | Supports `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `contains`, `starts_with`, `ends_with`, `exists`, `is_empty`, `and` and `or` (max depth 16, max 100 nodes). |
+| `send_email` | `template` (`id`, optional `variables`), optional `from`, `subject` (max 998 chars), `reply_to` (max 50), `topic_id` | Uses a published template. Variable values may be literals or `{ "var": "event.*" \| "contact.*" \| "wait_events.*" }`. |
+| `contact_update` | `first_name`, `last_name`, `unsubscribed`, `properties` | Accepts literal values or `{ "var": ... }`. `null` clears a name or a property. A property takes a number, a boolean or up to 2,000 characters of text; any other value fails the step. |
+| `contact_delete` | `{}` | Deletes the contact from the workspace. |
+| `add_to_segment` | `segment_id` | Adds the contact to a segment. |
+| `skip_repeats` | `skip: "always"`, or `skip: "for"` with `duration` | Skips duplicate runs for the same contact (`for`: 1 hour to 90 days). |
+| `topic_update` | `topic_id`, `subscription` (`opt_in` or `opt_out`) | Updates a contact's topic choice. |
+
+<Note>
+  In `@i10/node`, step config keys use camelCase (`eventName`, `filterRule`,
+  `firstName`, `lastName`, `segmentId`, `topicId`, `replyTo`). Over HTTP, use
+  snake_case (`event_name`, `filter_rule`, `first_name`, `last_name`,
+  `segment_id`, `topic_id`, `reply_to`).
+</Note>
+
+## Stopping and managing runs
+
+- **Update** (`PATCH /automations/{id}`): `steps` and `connections` must be
+  provided together when changing the graph, and the automation must be
+  `disabled`. Disable it first or pass `"status": "disabled"` in the same
+  request; otherwise the update returns `422`.
+- **Stop** (`POST /automations/{id}/stop`): with `{ "drain": false }` (default),
+  the automation becomes `disabled` immediately and running runs are cancelled.
+  With `{ "drain": true }` and runs still going, the status becomes `draining`:
+  existing runs finish while new events do not start runs, and the automation
+  becomes `disabled` once the last run finishes.
+- **Duplicate** (`POST /automations/{id}/duplicate`): creates a `disabled` copy.
+- **Runs**: list with `GET /automations/{id}/runs` (optional comma-separated
+  `status`: `running`, `completed`, `failed`, `cancelled`, `skipped`), inspect
+  step-by-step output with `GET /automations/{id}/runs/{run_id}`, cancel a
+  running run with `POST .../cancel`, or retry a failed run within 30 days for
+  retryable failures (such as quota or transient errors) with `POST .../retry`.
+
+## Limits and behavior
+
+- Up to 1,000 enabled automations per workspace, and up to 100 enabled
+  automations listening on the same trigger event.
+- Automations have no separate run quota. Emails sent by `send_email` steps
+  count toward your workspace's email allowance like any other send.
+- If a `send_email` step hits your plan's per-minute sending rate, the run waits
+  and sends when room opens up rather than failing.
+- Ended runs are kept for 90 days.
+
+## Complete example
+
+<CodeGroup>
+```ts Node
+import { I10 } from "@i10/node"
+
+const i10 = new I10(process.env.I10_API_KEY)
+
+const { error: eventError } = await i10.events.create({
+  name: "user.signed_up",
+  schema: {
+    plan: "string",
+    trial_days: "number",
+  },
+})
+if (eventError && eventError.statusCode !== 409) {
+  throw new Error(`${eventError.name}: ${eventError.message}`)
+}
+
+const { data: automation, error: autoError } = await i10.automations.create({
+  name: "Trial onboarding",
+  status: "enabled",
+  steps: [
+    { key: "start", type: "trigger", config: { eventName: "user.signed_up" } },
+    { key: "wait", type: "delay", config: { duration: "1 hour" } },
+    {
+      key: "welcome",
+      type: "send_email",
+      config: {
+        from: "Team <hello@yourdomain.com>",
+        template: {
+          id: process.env.WELCOME_TEMPLATE_ID!,
+          variables: {
+            plan: { var: "event.plan" },
+            firstName: { var: "contact.first_name" },
+          },
+        },
+      },
+    },
+  ],
+  connections: [
+    { from: "start", to: "wait" },
+    { from: "wait", to: "welcome" },
+  ],
+})
+if (autoError) throw new Error(`${autoError.name}: ${autoError.message}`)
+
+const { error: sendError } = await i10.events.send(
+  {
+    event: "user.signed_up",
+    email: "ada@example.com",
+    payload: { plan: "pro", trial_days: 14 },
+  },
+  { idempotencyKey: "signup-ada-2026-12-25" },
+)
+if (sendError) throw new Error(`${sendError.name}: ${sendError.message}`)
+
+const { data: runs } = await i10.automations.runs.list({
+  automationId: automation.id,
+  status: "running",
+})
+console.log({ automationId: automation.id, activeRuns: runs?.data.length ?? 0 })
+```
+
+```bash curl
+# 1. Define the event schema
+curl -sS -X POST https://api.i10.tech/events \
+  -H "Authorization: Bearer $I10_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "user.signed_up",
+    "schema": { "plan": "string", "trial_days": "number" }
+  }'
+
+# 2. Create and enable an automation
+AUTOMATION_ID=$(curl -sS -X POST https://api.i10.tech/automations \
+  -H "Authorization: Bearer $I10_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d "{
+    \"name\": \"Trial onboarding\",
+    \"status\": \"enabled\",
+    \"steps\": [
+      { \"key\": \"start\", \"type\": \"trigger\", \"config\": { \"event_name\": \"user.signed_up\" } },
+      { \"key\": \"wait\", \"type\": \"delay\", \"config\": { \"duration\": \"1 hour\" } },
+      {
+        \"key\": \"welcome\",
+        \"type\": \"send_email\",
+        \"config\": {
+          \"from\": \"Team <hello@yourdomain.com>\",
+          \"template\": {
+            \"id\": \"$WELCOME_TEMPLATE_ID\",
+            \"variables\": {
+              \"plan\": { \"var\": \"event.plan\" },
+              \"firstName\": { \"var\": \"contact.first_name\" }
+            }
+          }
+        }
+      }
+    ],
+    \"connections\": [
+      { \"from\": \"start\", \"to\": \"wait\" },
+      { \"from\": \"wait\", \"to\": \"welcome\" }
+    ]
+  }" | jq -r '.id')
+
+# 3. Send the event with an idempotency key
+curl -sS -X POST https://api.i10.tech/events/send \
+  -H "Authorization: Bearer $I10_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: signup-ada-2026-12-25" \
+  -d '{
+    "event": "user.signed_up",
+    "email": "ada@example.com",
+    "payload": { "plan": "pro", "trial_days": 14 }
+  }'
+
+# 4. List active runs
+curl -sS "https://api.i10.tech/automations/$AUTOMATION_ID/runs?status=running" \
+  -H "Authorization: Bearer $I10_API_KEY"
+```
+</CodeGroup>

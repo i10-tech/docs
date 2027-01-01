@@ -37,6 +37,14 @@
             "pages": [
               "okta"
             ]
+          },
+          {
+            "group": "Audiences",
+            "pages": [
+              "contacts",
+              "broadcasts",
+              "automations"
+            ]
           }
         ]
       },
