@@ -54,6 +54,19 @@ you already have a connection, the button is **Add another connection**.
 People who sign in for the first time get an account as a member. If a directory
 is connected to your workspace, the directory decides who has an account instead.
 
+### People who already use i10
+
+If someone at your domain already has an i10 account, signing in with Okta uses
+that account.
+
+If that account is also in another workspace, i10 asks the person to confirm it
+is theirs first. They choose **Continue** on **Connect your i10 account** and sign
+in once the way they already do, such as with their password or a passkey. After
+that, they sign in with Okta. Until they do, nothing about their account changes.
+
+If a directory is connected, it lists these people as **Must sign in with SSO once
+to connect their i10 account**. i10 adds them once they have.
+
 ## Create the app in Okta
 
 <Tabs>
