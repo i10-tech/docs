@@ -4,8 +4,8 @@ description: Change the package, the class name and the API key. Your calls stay
 keywords: ["resend", "migrate", "switch", "sdk", "drop-in"]
 ---
 
-i10's sending API uses Resend's paths, request bodies, responses and error
-names. Your calls, your `{ data, error }` handling and your webhook handlers
+i10's API uses Resend's paths, request bodies, responses and error names. Your
+calls, your `{ data, error }` handling and your webhook handlers
 stay as they are.
 
 ## Switch over
@@ -20,6 +20,9 @@ stay as they are.
     npm uninstall resend
     npm install @i10/node
     ```
+
+    Not using Node? The [SDKs for other languages](https://i10.tech/sdks) match
+    Resend's in the same way.
   </Step>
   <Step title="Change the import and the key">
     ```diff
@@ -50,12 +53,12 @@ stay as they are.
 | --- | --- |
 | Emails: send, batch, schedule, cancel, list, get, metrics, attachments, share links | Works |
 | Domains, API keys, suppressions, templates, webhooks, logs, usage | Works |
-| Domain claims, connect links and Forge setup | Not available yet |
-| Contacts, audiences, segments, topics, broadcasts | Not available yet |
-| Automations, events, inboxes, receiving, OAuth grants, security checks | Not available yet |
-
-The SDK has the methods for all of them. A method that is not available yet
-returns an `error`, never a made-up success.
+| Domain claims and connect links | Works |
+| Contacts, contact properties, imports, audiences, segments, topics, broadcasts | Works |
+| Automations, events, OAuth grants, security checks | Works |
+| Receiving emails, and inboxes | Not available yet |
+| Sending over SMTP | Not available yet. Use the SDK or the API |
+| Forge setup | Not available yet |
 
 ## What is different
 
@@ -63,7 +66,6 @@ returns an `error`, never a made-up success.
 | --- | --- |
 | Up to 40 MB per email | Attachments may total 10 MB |
 | An attachment can be a URL in `path` | Refused with `invalid_attachment`. Send the file as `content` |
-| A send can carry a `topic_id` | Refused with a `422` until topics are available, so nobody who opted out gets the mail |
 | You can read a webhook's signing secret again | Only creating the webhook or rotating the secret returns it |
 | `domain_id` on a `full_access` key is ignored | Refused with a `422`, because the key would reach more than you asked for |
 | Two requests at once with one idempotency key: one gets a `409` | Both get the same answer |
@@ -98,13 +100,13 @@ const event = i10.webhooks.verify({
 ```
 
 You can subscribe to every Resend event name, so an existing list of events is
-accepted. Events about features that are not available yet, such as
-`contact.created` or `email.received`, are never sent.
+accepted. Events about receiving, such as `email.received`, are not sent until
+receiving is available.
 
 ## Limits and quotas
 
-A `429` names the limit you reached. `daily_quota_exceeded` lifts at midnight
-UTC. `monthly_quota_exceeded` lifts when the month resets or when you upgrade.
+A `429` names the limit you reached. `daily_quota_exceeded` lifts 24 hours after
+the first email of that day's allowance. `monthly_quota_exceeded` lifts when the month resets or when you upgrade.
 Do not retry either one in a loop.
 
 A successful send answers with `x-resend-monthly-quota`, the emails used before

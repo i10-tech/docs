@@ -46,8 +46,9 @@ A key has one of two permissions:
 A key can also be restricted to domains. It then sends from those domains only,
 and it lists, reads, cancels and measures only their emails. It can read the
 webhook event catalog (`GET /webhook-event-types`), which holds no workspace data.
-Endpoints that belong to the whole workspace (domains, webhooks, suppressions,
-templates, trusted templates, logs and usage) answer `403` with
+Endpoints that belong to the whole workspace (such as domains, contacts,
+broadcasts, automations, webhooks, suppressions, templates, logs and usage)
+answer `403` with
 `name: "restricted_api_key"`.
 
 ## Test mode
@@ -147,7 +148,7 @@ Common error names returned by public endpoints:
 | `422` | `missing_required_field` | A required field is missing. |
 | `422` | `invalid_attachment` | An attachment has no `content`. |
 | `422` | `invalid_permission` | The `permission` of an API key is neither `full_access` nor `sending_access`. |
-| `429` | `daily_quota_exceeded` | Daily sending quota is exhausted. Do not retry automatically. |
+| `429` | `daily_quota_exceeded` | The daily allowance is used up. It lasts 24 hours from its first email. Do not retry automatically. |
 | `429` | `rate_limit_exceeded` | Too many messages in a short window for this plan, or a plan change is being finalized. Retry after `Retry-After` seconds. |
 | `429` | `monthly_quota_exceeded` | Monthly sending quota is exhausted. Do not retry automatically. |
 | `429` | `spend_limit_exceeded` | Sending more would take overage spend past the workspace's spending limit, or overage is paused because the subscription is past due or inactive. Raise the limit or fix the subscription in Billing settings. Do not retry automatically. |

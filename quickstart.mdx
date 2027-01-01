@@ -70,7 +70,7 @@ the `statusCode`, a `name` you can switch on, and a `message`:
 const { data, error } = await i10.emails.send(email)
 
 if (error?.name === "daily_quota_exceeded") {
-  // Out of quota until midnight UTC. Retrying sooner does not help.
+  // The day's allowance is used up. It lasts 24 hours from its first email.
 } else if (error && error.statusCode !== null && error.statusCode >= 500) {
   // A problem on our side. Wait, then retry with the same idempotency key.
 }
