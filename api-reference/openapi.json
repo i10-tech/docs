@@ -13529,7 +13529,7 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 255,
-                  "pattern": "^[a-z0-9][a-z0-9!#$&^_.+-]{0,63}\\/[a-z0-9][a-z0-9!#$&^_.+-]{0,63}(?:\\s*;\\s*[\\x20-\\x7e]+)*$/i"
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9!#$&^_.+-]{0,63}\\/[a-zA-Z0-9][a-zA-Z0-9!#$&^_.+-]{0,63}(?:\\s*;\\s*[\\x20-\\x7e]+)*$"
                 },
                 "content_id": {
                   "type": "string",
@@ -13637,7 +13637,7 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 255,
-                  "pattern": "^[a-z0-9][a-z0-9!#$&^_.+-]{0,63}\\/[a-z0-9][a-z0-9!#$&^_.+-]{0,63}(?:\\s*;\\s*[\\x20-\\x7e]+)*$/i"
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9!#$&^_.+-]{0,63}\\/[a-zA-Z0-9][a-zA-Z0-9!#$&^_.+-]{0,63}(?:\\s*;\\s*[\\x20-\\x7e]+)*$"
                 },
                 "content_id": {
                   "type": "string",
@@ -13909,7 +13909,7 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 255,
-                  "pattern": "^[a-z0-9][a-z0-9!#$&^_.+-]{0,63}\\/[a-z0-9][a-z0-9!#$&^_.+-]{0,63}(?:\\s*;\\s*[\\x20-\\x7e]+)*$/i"
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9!#$&^_.+-]{0,63}\\/[a-zA-Z0-9][a-zA-Z0-9!#$&^_.+-]{0,63}(?:\\s*;\\s*[\\x20-\\x7e]+)*$"
                 },
                 "content_id": {}
               },
@@ -14156,7 +14156,7 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 255,
-                  "pattern": "^[a-z0-9][a-z0-9!#$&^_.+-]{0,63}\\/[a-z0-9][a-z0-9!#$&^_.+-]{0,63}(?:\\s*;\\s*[\\x20-\\x7e]+)*$/i"
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9!#$&^_.+-]{0,63}\\/[a-zA-Z0-9][a-zA-Z0-9!#$&^_.+-]{0,63}(?:\\s*;\\s*[\\x20-\\x7e]+)*$"
                 },
                 "content_id": {}
               },
@@ -14426,6 +14426,13 @@
           },
           "click_tracking": {
             "type": "boolean"
+          },
+          "tls": {
+            "type": "string",
+            "enum": [
+              "opportunistic",
+              "enforced"
+            ]
           }
         },
         "required": [
@@ -14439,7 +14446,8 @@
           "records",
           "delegated",
           "open_tracking",
-          "click_tracking"
+          "click_tracking",
+          "tls"
         ]
       },
       "CreateDomain": {
@@ -14454,7 +14462,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 63,
-            "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/i"
+            "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
           },
           "region": {
             "type": "string",
@@ -14502,7 +14510,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 63,
-            "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/i"
+            "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
           },
           "delegated": {
             "type": "boolean"
@@ -14566,6 +14574,13 @@
                 "click_tracking": {
                   "type": "boolean"
                 },
+                "tls": {
+                  "type": "string",
+                  "enum": [
+                    "opportunistic",
+                    "enforced"
+                  ]
+                },
                 "capabilities": {
                   "type": "object",
                   "properties": {
@@ -14602,6 +14617,7 @@
                 "region",
                 "open_tracking",
                 "click_tracking",
+                "tls",
                 "capabilities",
                 "delegated"
               ]
@@ -14672,7 +14688,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 63,
-            "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/i"
+            "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
           }
         }
       },
@@ -14821,7 +14837,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 63,
-            "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/i"
+            "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
           },
           "region": {
             "type": "string",
@@ -14869,7 +14885,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 63,
-            "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/i"
+            "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
           }
         },
         "required": [
@@ -33247,7 +33263,7 @@
       "patch": {
         "operationId": "updateDomain",
         "summary": "Update a domain",
-        "description": "Turns open and click tracking on or off for mail sent from this domain. Both are off by default. Opens are recorded with a tracking pixel and clicks by rewriting links through a redirect, so turn them on only where you have a lawful basis to track your recipients. The change applies to the next message sent, including ones already accepted but not yet sent.",
+        "description": "Turns open and click tracking on or off for mail sent from this domain. Both are off by default. Opens are recorded with a tracking pixel and clicks by rewriting links through a redirect, so turn them on only where you have a lawful basis to track your recipients. With `tls: enforced` an email fails rather than reach a mail server without TLS; `opportunistic`, the default, uses TLS wherever the other server has it. The change applies to the next message sent, including ones already accepted but not yet sent.",
         "tags": [
           "Domains"
         ],
@@ -33421,7 +33437,7 @@
       "post": {
         "operationId": "verifyDomain",
         "summary": "Verify a domain",
-        "description": "Asks the provider to re-check the DNS records. Verification is not instant: a `pending` answer means the records have not propagated yet, and `temporary_failure` means the lookup itself failed and is worth retrying - neither means the records are wrong.",
+        "description": "Asks the provider to re-check the DNS records. Verification is not instant: a `pending` answer means the records have not propagated yet, and `temporary_failure` means the lookup itself failed and is worth retrying - neither means the records are wrong. Once the records are found, a repeated call for the same domain within 30 seconds, or more than 20 across a workspace in 5 minutes, answers 200 without asking the provider again.",
         "tags": [
           "Domains"
         ],
